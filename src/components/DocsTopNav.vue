@@ -1,4 +1,6 @@
 <script setup>
+import { buildRoutePath } from '../composables/useAppRouting.js'
+
 defineProps({
   tabs: { type: Array, default: () => [] },
   activeTab: { type: String, default: '' },
@@ -6,6 +8,12 @@ defineProps({
 })
 
 const emit = defineEmits(['update:activeTab', 'toggle-mobile-menu'])
+
+function handleTabClick(event, tabId) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+  event.preventDefault()
+  emit('update:activeTab', tabId)
+}
 </script>
 
 <template>
@@ -67,18 +75,17 @@ const emit = defineEmits(['update:activeTab', 'toggle-mobile-menu'])
 
     <div class="mobile-divider" aria-hidden="true"></div>
 
-    <div class="nav-tabs-list" role="tablist">
-      <button
+    <div class="nav-tabs-list">
+      <a
         v-for="tab in tabs"
         :key="tab.id"
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === tab.id"
+        :href="buildRoutePath(tab.id)"
+        :aria-current="activeTab === tab.id ? 'page' : undefined"
         :class="['nav-tab-btn', { active: activeTab === tab.id }]"
-        @click="emit('update:activeTab', tab.id)"
+        @click="handleTabClick($event, tab.id)"
       >
         {{ tab.title }}
-      </button>
+      </a>
     </div>
   </nav>
 </template>
@@ -110,10 +117,13 @@ const emit = defineEmits(['update:activeTab', 'toggle-mobile-menu'])
 .nav-tab-btn {
   height: 30px;
   padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
+  text-decoration: none;
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;

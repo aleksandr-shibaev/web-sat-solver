@@ -1,27 +1,46 @@
 <script setup>
+import { buildRoutePath } from '../composables/useAppRouting.js'
+
 defineProps({
+  activeTab: { type: String, required: true },
   prev: { type: Object, default: null },
   next: { type: Object, default: null }
 })
 
 const emit = defineEmits(['select'])
+
+function handleNavigate(event, id) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+  event.preventDefault()
+  emit('select', id)
+}
 </script>
 
 <template>
   <nav v-if="prev || next" class="chapter-pager" aria-label="Section navigation">
-    <button v-if="prev" type="button" class="pager-btn pager-prev" @click="emit('select', prev.id)">
+    <a
+      v-if="prev"
+      :href="buildRoutePath(activeTab, prev.id)"
+      class="pager-btn pager-prev"
+      @click="handleNavigate($event, prev.id)"
+    >
       <span class="pager-label">← Previous</span>
       <span class="pager-title">{{ prev.title || prev.name }}</span>
-    </button>
+    </a>
     <div v-else class="pager-btn pager-prev is-disabled" aria-hidden="true">
       <span class="pager-label">← Previous</span>
       <span class="pager-title">Start of Section</span>
     </div>
 
-    <button v-if="next" type="button" class="pager-btn pager-next" @click="emit('select', next.id)">
+    <a
+      v-if="next"
+      :href="buildRoutePath(activeTab, next.id)"
+      class="pager-btn pager-next"
+      @click="handleNavigate($event, next.id)"
+    >
       <span class="pager-label">Next →</span>
       <span class="pager-title">{{ next.title || next.name }}</span>
-    </button>
+    </a>
     <div v-else class="pager-btn pager-next is-disabled" aria-hidden="true">
       <span class="pager-label">Next →</span>
       <span class="pager-title">End of Section</span>
@@ -43,6 +62,7 @@ const emit = defineEmits(['select'])
   gap: 3px;
   padding: 10px 14px;
   line-height: 1.35;
+  text-decoration: none;
   background-color: var(--bg-editor);
   border: 1px solid var(--border-color);
   cursor: pointer;

@@ -1,65 +1,32 @@
 import fs from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { parseCliArgs } from './args.js'
-import { SOLVER_DRIVERS, createDimacsSolver } from './dimacsAdapter.js'
-import { createKissatSolver } from './kissatAdapter.js'
-import { printError, printResult, printStart } from './reporter.js'
+import { parseCliArgs } from './lib/args.js'
+import { printError, printResult, printStart } from './lib/reporter.js'
+import { SAT_BUNDLE_URL, SOLVERS } from './lib/solvers.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const PUBLIC_BASE_URL = `${pathToFileURL(path.resolve(__dirname, '../public')).href}/`
+let options
 
-async function resolveSolverBackend(solverName) {
-  if (solverName === 'kissat') {
-    return {
-      label: 'Kissat (WASM)',
-      callback: await createKissatSolver(PUBLIC_BASE_URL)
-    }
-  }
-
-  if (solverName === 'builtin') {
-    return {
-      label: 'Built-in JS Solver',
-      callback: null
-    }
-  }
-
-  const driver = SOLVER_DRIVERS[solverName]
-  return {
-    label: `${driver.label} (DIMACS)`,
-    callback: createDimacsSolver(solverName)
-  }
+try {
+  options = parseCliArgs(process.argv.slice(2))
+} catch (err) {
+  console.error(`Error: ${err.message}`)
+  process.exit(1)
 }
 
-async function main() {
-  let options
+const { EquationSolver } = await import(SAT_BUNDLE_URL)
+const backend = SOLVERS[options.solverName]
+const code = fs.readFileSync(options.filePath, 'utf8')
 
-  try {
-    options = parseCliArgs(process.argv.slice(2))
-  } catch (err) {
-    console.error(err.message)
-    process.exit(1)
-  }
+const solver = EquationSolver.create()
+solver.setSatSolverCallback(await backend.create())
 
-  const backend = await resolveSolverBackend(options.solverName)
-  const bundleUrl = new URL('libs/satBundle.min.js', PUBLIC_BASE_URL).href
-  const { EquationSolver } = await import(bundleUrl)
+const start = new Date()
+printStart(backend.label, start)
 
-  const code = fs.readFileSync(options.filePath, 'utf8')
-  const solver = EquationSolver.create()
-  solver.setSatSolverCallback(backend.callback)
-  const start = new Date()
-
-  printStart(backend.label, start)
-
-  try {
-    const result = solver.solve(code)
-    printResult(result, start)
-  } catch (err) {
-    printError(err, start)
-    process.exit(1)
-  }
+try {
+  const result = solver.solve(code)
+  printResult(result, start)
+} catch (err) {
+  printError(err, start)
+  process.exit(1)
 }
-
-main()

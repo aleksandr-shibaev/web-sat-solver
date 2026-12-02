@@ -8,29 +8,28 @@ function parseLocationRoute() {
   if (BASE_PATH && pathname.startsWith(BASE_PATH)) {
     pathname = pathname.slice(BASE_PATH.length)
   }
-  const segments = pathname.split('/').filter(Boolean)
-  const rawTab = segments.at(0)
-  const rawSection = segments.at(1)
+  const [rawTab, rawSection] = pathname.split('/').filter(Boolean)
 
-  const validTab = APP_PAGES.some((t) => t.id === rawTab) ? rawTab : DEFAULT_PAGE_ID
-  const chunks = PAGE_CONTENT_MAP[validTab] || []
-  const validSection = chunks.some((c) => c.id === rawSection) ? rawSection : chunks.at(0)?.id || ''
+  const tabId = APP_PAGES.some((t) => t.id === rawTab) ? rawTab : DEFAULT_PAGE_ID
+  const chunks = PAGE_CONTENT_MAP[tabId] || []
+  const sectionId = chunks.some((c) => c.id === rawSection) ? rawSection : chunks.at(0)?.id || ''
 
-  return { tabId: validTab, sectionId: validSection }
+  return { tabId, sectionId }
 }
 
-function buildRoutePath(tabId, sectionId) {
+export function buildRoutePath(tabId, sectionId) {
   const chunks = PAGE_CONTENT_MAP[tabId] || []
-  const isSinglePage = chunks.length === 1 && Boolean(chunks.at(0)?.component)
+  const targetSectionId = sectionId ?? chunks.at(0)?.id
+  const isSingleComponent = chunks.length === 1 && Boolean(chunks.at(0)?.component)
   const prefix = BASE_PATH || ''
 
-  if (tabId === DEFAULT_PAGE_ID && sectionId === chunks.at(0)?.id) {
+  if (tabId === DEFAULT_PAGE_ID && targetSectionId === chunks.at(0)?.id) {
     return `${prefix}/`
   }
-  if (isSinglePage || !sectionId) {
+  if (isSingleComponent || !targetSectionId) {
     return `${prefix}/${tabId}`
   }
-  return `${prefix}/${tabId}/${sectionId}`
+  return `${prefix}/${tabId}/${targetSectionId}`
 }
 
 function updateDocumentMeta(tabId, sectionId) {
@@ -51,47 +50,37 @@ export function useAppRouting() {
   const currentSectionId = ref(initialRoute.sectionId)
 
   const currentChunks = computed(() => PAGE_CONTENT_MAP[currentTabId.value] || [])
+  const isSinglePane = computed(() => currentTabId.value === 'dimacs')
 
   function syncBrowserUrl(tabId, sectionId, replace = false) {
     const targetPath = buildRoutePath(tabId, sectionId)
-    updateDocumentMeta(tabId, sectionId)
-
     if (window.location.pathname !== targetPath) {
-      if (replace) {
-        window.history.replaceState({ tabId, sectionId }, '', targetPath)
-      } else {
-        window.history.pushState({ tabId, sectionId }, '', targetPath)
-      }
+      const method = replace ? 'replaceState' : 'pushState'
+      window.history[method]({ tabId, sectionId }, '', targetPath)
     }
   }
 
   function handleTabChange(newTabId) {
     currentTabId.value = newTabId
-    const chunks = PAGE_CONTENT_MAP[newTabId] || []
-    const nextSectionId = chunks.at(0)?.id || ''
+    const nextSectionId = (PAGE_CONTENT_MAP[newTabId] || []).at(0)?.id || ''
     currentSectionId.value = nextSectionId
-    syncBrowserUrl(newTabId, nextSectionId, false)
+    syncBrowserUrl(newTabId, nextSectionId)
   }
 
   function handleSectionChange(newSectionId) {
     currentSectionId.value = newSectionId
-    syncBrowserUrl(currentTabId.value, newSectionId, false)
+    syncBrowserUrl(currentTabId.value, newSectionId)
   }
 
   function handlePopState() {
     const route = parseLocationRoute()
     currentTabId.value = route.tabId
     currentSectionId.value = route.sectionId
-    updateDocumentMeta(route.tabId, route.sectionId)
   }
 
-  watch(
-    [currentTabId, currentSectionId],
-    ([tab, sec]) => {
-      updateDocumentMeta(tab, sec)
-    },
-    { immediate: true }
-  )
+  watch([currentTabId, currentSectionId], ([tab, sec]) => updateDocumentMeta(tab, sec), {
+    immediate: true
+  })
 
   onMounted(() => {
     syncBrowserUrl(currentTabId.value, currentSectionId.value, true)
@@ -106,6 +95,7 @@ export function useAppRouting() {
     currentTabId,
     currentSectionId,
     currentChunks,
+    isSinglePane,
     handleTabChange,
     handleSectionChange
   }

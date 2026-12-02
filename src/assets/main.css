@@ -149,3 +149,17 @@ textarea {
 .code-punctuation-terminator-statement-e0 {
   color: var(--text-secondary);
 }
+
+.app-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    height: auto;
+    overflow: auto;
+  }
+}

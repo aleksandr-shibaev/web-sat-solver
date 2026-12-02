@@ -1,12 +1,21 @@
 <script setup>
+import { buildRoutePath } from '../composables/useAppRouting.js'
+
 defineProps({
   items: { type: Array, required: true },
+  activeTab: { type: String, required: true },
   activeId: { type: String, required: true },
   collapsed: { type: Boolean, default: false },
   mobileOpen: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['select'])
+
+function handleItemClick(event, id) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+  event.preventDefault()
+  emit('select', id)
+}
 </script>
 
 <template>
@@ -24,15 +33,15 @@ const emit = defineEmits(['select'])
             {{ item.group }}
           </li>
           <li>
-            <button
-              type="button"
+            <a
+              :href="buildRoutePath(activeTab, item.id)"
               :aria-current="activeId === item.id ? 'page' : undefined"
               :class="['sidebar-item', { active: activeId === item.id }]"
-              @click="emit('select', item.id)"
+              @click="handleItemClick($event, item.id)"
             >
               <span class="active-indicator" aria-hidden="true"></span>
               <span class="item-text">{{ item.title || item.name }}</span>
-            </button>
+            </a>
           </li>
         </template>
       </ul>
@@ -88,9 +97,11 @@ const emit = defineEmits(['select'])
 
 .sidebar-item {
   width: 100%;
+  box-sizing: border-box;
   background: transparent;
   border: none;
   text-align: left;
+  text-decoration: none;
   position: relative;
   cursor: pointer;
   display: flex;

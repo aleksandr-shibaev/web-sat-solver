@@ -1,12 +1,12 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import DocsTopNav from '../components/DocsTopNav.vue'
 import Sidebar from '../components/Sidebar.vue'
 import BaseChunk from '../components/BaseChunk.vue'
 import ChapterPager from '../components/ChapterPager.vue'
+import { APP_PAGES } from '../config/appConfig.js'
 
 const props = defineProps({
-  tabs: { type: Array, default: () => [] },
   activeTab: { type: String, default: '' },
   activeSection: { type: String, default: '' },
   chunks: { type: Array, required: true }
@@ -14,34 +14,38 @@ const props = defineProps({
 
 const emit = defineEmits(['copy-code', 'update:activeTab', 'update:activeSection'])
 
-const activeSectionId = ref(props.activeSection || props.chunks[0]?.id || '')
 const contentAreaRef = ref(null)
 const isDesktopCollapsed = ref(false)
 const isMobileMenuOpen = ref(false)
 
-watch(
-  () => props.activeSection,
-  (newId) => {
-    if (newId && newId !== activeSectionId.value) {
-      activeSectionId.value = newId
-    }
-  }
+const activeIndex = computed(() => {
+  const idx = props.chunks.findIndex((item) => item.id === props.activeSection)
+  return idx >= 0 ? idx : 0
+})
+
+const currentChapter = computed(() => props.chunks[activeIndex.value] || null)
+
+const isSingleToolPage = computed(
+  () => props.chunks.length === 1 && Boolean(props.chunks[0]?.component)
 )
 
-watch(
-  () => props.chunks,
-  (newChunks) => {
-    if (newChunks?.length > 0) {
-      const hasCurrent = newChunks.some((item) => item.id === activeSectionId.value)
-      if (!hasCurrent) {
-        const fallbackId = newChunks[0].id
-        activeSectionId.value = fallbackId
-        emit('update:activeSection', fallbackId)
-      }
-    }
-    isMobileMenuOpen.value = false
-  }
+const prevSection = computed(() =>
+  activeIndex.value > 0 ? props.chunks[activeIndex.value - 1] : null
 )
+
+const nextSection = computed(() =>
+  activeIndex.value < props.chunks.length - 1 ? props.chunks[activeIndex.value + 1] : null
+)
+
+function handleTabSelect(tabId) {
+  isMobileMenuOpen.value = false
+  emit('update:activeTab', tabId)
+}
+
+function handleSelectChapter(id) {
+  isMobileMenuOpen.value = false
+  emit('update:activeSection', id)
+}
 
 function onAfterChapterLeave() {
   if (!contentAreaRef.value) return
@@ -54,40 +58,9 @@ function onAfterChapterLeave() {
   }
 }
 
-const activeIndex = computed(() => {
-  const idx = props.chunks.findIndex((item) => item.id === activeSectionId.value)
-  return idx >= 0 ? idx : 0
-})
-
-const activeSection = computed(() => {
-  return props.chunks[activeIndex.value] || null
-})
-
-const isSingleToolPage = computed(
-  () => props.chunks.length === 1 && Boolean(props.chunks[0]?.component)
-)
-
-const prevSection = computed(() => {
-  return activeIndex.value > 0 ? props.chunks[activeIndex.value - 1] : null
-})
-
-const nextSection = computed(() => {
-  return activeIndex.value < props.chunks.length - 1 ? props.chunks[activeIndex.value + 1] : null
-})
-
-function handleSelectChapter(id) {
-  activeSectionId.value = id
-  emit('update:activeSection', id)
-  isMobileMenuOpen.value = false
-}
-
-const handleContentClick = (event) => {
+function handleContentClick(event) {
   const copyBtn = event.target.closest('[data-action="copy"]')
-  if (!copyBtn) return
-
-  const wrapper = copyBtn.closest('.code-block-wrapper')
-  const codeElement = wrapper?.querySelector('pre code')
-
+  const codeElement = copyBtn?.closest('.code-block-wrapper')?.querySelector('pre code')
   if (codeElement) {
     emit('copy-code', codeElement.innerText)
   }
@@ -97,10 +70,10 @@ const handleContentClick = (event) => {
 <template>
   <div class="docs-shell">
     <DocsTopNav
-      :tabs="tabs"
+      :tabs="APP_PAGES"
       :active-tab="activeTab"
       :is-mobile-menu-open="isMobileMenuOpen"
-      @update:active-tab="emit('update:activeTab', $event)"
+      @update:active-tab="handleTabSelect"
       @toggle-mobile-menu="isMobileMenuOpen = !isMobileMenuOpen"
     />
 
@@ -108,11 +81,13 @@ const handleContentClick = (event) => {
       <div :class="['sidebar-wrapper', { 'is-hidden': isSingleToolPage }]">
         <Sidebar
           :items="chunks"
-          :active-id="activeSectionId"
+          :active-tab="activeTab"
+          :active-id="currentChapter?.id || ''"
           :collapsed="isDesktopCollapsed"
           :mobile-open="isMobileMenuOpen"
           @select="handleSelectChapter"
         />
+
       </div>
 
       <!-- Vertical Divider with Collapse Pill (Desktop only) -->
@@ -127,16 +102,7 @@ const handleContentClick = (event) => {
         >
           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path
-              v-if="!isDesktopCollapsed"
-              d="M7.5 2.5L4 6L7.5 9.5"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path
-              v-else
-              d="M4.5 2.5L8 6L4.5 9.5"
+              :d="isDesktopCollapsed ? 'M4.5 2.5L8 6L4.5 9.5' : 'M7.5 2.5L4 6L7.5 9.5'"
               stroke="currentColor"
               stroke-width="1.6"
               stroke-linecap="round"
@@ -148,10 +114,15 @@ const handleContentClick = (event) => {
 
       <section ref="contentAreaRef" class="content-area" @click="handleContentClick">
         <Transition name="content-slide" mode="out-in" @after-leave="onAfterChapterLeave">
-          <div v-if="activeSection" :key="activeSection.id" class="chapter-container">
+          <div v-if="currentChapter" :key="currentChapter.id" class="chapter-container">
             <!-- Top Chapter Pagination -->
             <div v-if="!isSingleToolPage" class="pager-top">
-              <ChapterPager :prev="prevSection" :next="nextSection" @select="handleSelectChapter" />
+              <ChapterPager
+                :active-tab="activeTab"
+                :prev="prevSection"
+                :next="nextSection"
+                @select="handleSelectChapter"
+              />
             </div>
 
             <header class="chapter-header">
@@ -159,25 +130,30 @@ const handleContentClick = (event) => {
                 Section {{ activeIndex + 1 }} of {{ chunks.length }}
               </div>
               <h1 class="chapter-main-title">
-                {{ activeSection.title || activeSection.name }}
+                {{ currentChapter.title || currentChapter.name }}
               </h1>
             </header>
 
             <!-- Chapter Body -->
             <component
-              :is="activeSection.component"
-              v-if="activeSection.component"
+              :is="currentChapter.component"
+              v-if="currentChapter.component"
               @copy-code="emit('copy-code', $event)"
             />
             <BaseChunk
               v-else
-              :html-content="activeSection.contentHtml"
-              :file-name="activeSection.id"
+              :html-content="currentChapter.contentHtml"
+              :file-name="currentChapter.id"
             />
 
             <!-- Bottom Chapter Pagination -->
             <div v-if="!isSingleToolPage" class="pager-bottom">
-              <ChapterPager :prev="prevSection" :next="nextSection" @select="handleSelectChapter" />
+              <ChapterPager
+                :active-tab="activeTab"
+                :prev="prevSection"
+                :next="nextSection"
+                @select="handleSelectChapter"
+              />
             </div>
 
             <div class="content-spacer"></div>
@@ -187,6 +163,8 @@ const handleContentClick = (event) => {
     </div>
   </div>
 </template>
+
+
 <style scoped>
 .docs-shell {
   display: flex;
