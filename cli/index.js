@@ -4,22 +4,21 @@ import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseCliArgs } from './args.js'
 import { SOLVER_DRIVERS, createDimacsSolver } from './dimacsAdapter.js'
+import { createKissatSolver } from './kissatAdapter.js'
 import { printError, printResult, printStart } from './reporter.js'
-import { createMinisatSolver } from '../src/domain/minisatSolver.js'
-import { SOLVER_TYPES } from '../src/domain/solverTypes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC_BASE_URL = `${pathToFileURL(path.resolve(__dirname, '../public')).href}/`
 
 async function resolveSolverBackend(solverName) {
-  if (solverName === SOLVER_TYPES.MINISAT) {
+  if (solverName === 'kissat') {
     return {
-      label: 'MiniSat (WASM)',
-      callback: await createMinisatSolver(PUBLIC_BASE_URL)
+      label: 'Kissat (WASM)',
+      callback: await createKissatSolver(PUBLIC_BASE_URL)
     }
   }
 
-  if (solverName === SOLVER_TYPES.BUILTIN) {
+  if (solverName === 'builtin') {
     return {
       label: 'Built-in JS Solver',
       callback: null

@@ -1,9 +1,9 @@
 <script setup>
 import { ref, watch, computed, nextTick } from 'vue'
 import { useCodeHighlighter } from '../composables/useCodeHighlighter.js'
-import { useSolver } from '../composables/useSolver.js'
+import { useEprotoSolver } from '../composables/useEprotoSolver.js'
 import DimacsModal from './DimacsModal.vue'
-import { SOLVER_TYPES } from '../domain/solverTypes.js'
+import { SOLVER_TYPES, WASM_SOLVERS } from '../domain/solverTypes.js'
 
 const props = defineProps({
   code: { type: String, required: true },
@@ -25,7 +25,7 @@ const totalLines = computed(() => sourceCode.value.split('\n').length || 1)
 const { highlightedCode } = useCodeHighlighter(sourceCode)
 
 const { isCalculating, progressMsg, solve, stop, compileToDimacs, applyExternalAssignment } =
-  useSolver({
+  useEprotoSolver({
     onStart: () => emit('solving'),
     onFinish: (payload) => emit('solved', payload)
   })
@@ -53,7 +53,7 @@ const handleApplyDimacs = (assignment) => {
   applyExternalAssignment(sourceCode.value, assignment)
 }
 
-const selectedSolver = ref(SOLVER_TYPES.MINISAT)
+const selectedSolver = ref(SOLVER_TYPES.KISSAT)
 
 const handleSolve = () => {
   solve(sourceCode.value, { solverType: selectedSolver.value })
@@ -107,16 +107,22 @@ watch(highlightedCode, () => {
         </button>
 
         <div class="solver-switch" role="group" aria-label="Select SAT solver">
-          <button
-            type="button"
-            :class="['switch-option', { 'is-active': selectedSolver === SOLVER_TYPES.MINISAT }]"
-            :aria-pressed="selectedSolver === SOLVER_TYPES.MINISAT"
+          <select
+            class="wasm-select"
+            :class="{ 'is-active': selectedSolver !== SOLVER_TYPES.BUILTIN }"
+            :value="selectedSolver === SOLVER_TYPES.BUILTIN ? WASM_SOLVERS[0].id : selectedSolver"
             :disabled="isCalculating"
-            title="Fast C++ MiniSat compiled to WebAssembly"
-            @click="selectedSolver = SOLVER_TYPES.MINISAT"
+            aria-label="Select WebAssembly SAT solver"
+            @change="selectedSolver = $event.target.value"
+            @focus="
+              selectedSolver === SOLVER_TYPES.BUILTIN && (selectedSolver = WASM_SOLVERS[0].id)
+            "
           >
-            MiniSat (WASM)
-          </button>
+            <option v-for="s in WASM_SOLVERS" :key="s.id" :value="s.id">
+              {{ s.label }} (WASM)
+            </option>
+          </select>
+
           <button
             type="button"
             :class="['switch-option', { 'is-active': selectedSolver === SOLVER_TYPES.BUILTIN }]"
@@ -432,6 +438,32 @@ watch(highlightedCode, () => {
 }
 
 .switch-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wasm-select {
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wasm-select.is-active {
+  background-color: #ffffff;
+  color: #1d4ed8;
+  border-color: #cbd5e1;
+  box-shadow: inset 0 -1px 0 #2563eb;
+}
+
+.wasm-select:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }

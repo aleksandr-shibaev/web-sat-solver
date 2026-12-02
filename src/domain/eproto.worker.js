@@ -1,6 +1,6 @@
 import { WORKER_EVENTS } from './workerEvents.js'
 import { clausesToDimacs } from './dimacsCodec.js'
-import { createMinisatSolver } from './minisatSolver.js'
+import { createWasmSatSolver } from './wasmSatSolver.js'
 import { SOLVER_TYPES } from './solverTypes.js'
 
 let EquationSolverClass = null
@@ -11,7 +11,7 @@ self.addEventListener('message', async (e) => {
     baseUrl,
     extractDimacs,
     externalAssignment,
-    solverType = SOLVER_TYPES.MINISAT
+    solverType = SOLVER_TYPES.KISSAT
   } = e.data || {}
 
   try {
@@ -47,9 +47,9 @@ self.addEventListener('message', async (e) => {
 
     if (externalAssignment !== undefined) {
       solver.setSatSolverCallback(() => externalAssignment)
-    } else if (solverType === SOLVER_TYPES.MINISAT) {
-      const minisatCallback = await createMinisatSolver(baseUrl)
-      solver.setSatSolverCallback(minisatCallback)
+    } else if (solverType !== SOLVER_TYPES.BUILTIN) {
+      const wasmCallback = await createWasmSatSolver(solverType, baseUrl)
+      solver.setSatSolverCallback(wasmCallback)
     }
 
     const readyResult = solver.solve(code)

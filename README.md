@@ -2,7 +2,8 @@
 
 **Live Playground:** [aleksandr-shibaev.github.io/web-sat-solver](https://aleksandr-shibaev.github.io/web-sat-solver)
 
-A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **3-CNF-SAT** boolean formulas (at most 3 literals per clause) via bit-blasting. Equations can be solved directly in the browser or from the command line using the bundled **MiniSat (WebAssembly)** solver, a built-in pure JavaScript solver, or external **DIMACS CNF** solvers (`z3`, `cadical`, `cryptominisat`).
+A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **3-CNF-SAT** boolean formulas (at most 3 literals per clause) via bit-blasting. Equations can be solved directly in the browser using bundled WebAssembly SAT solvers or from the command line using the bundled **Kissat (custom WASM build)** solver, a built-in pure JavaScript solver, or external **DIMACS CNF** solvers (`z3`, `cadical`, `cryptominisat`).
+
 
 > **Note:** This project was created for educational purposes as a playground for exploring SAT/SMT solving and NP-complete problems.
 
@@ -10,7 +11,7 @@ A declarative constraint language and compiler that translates arithmetic, bitwi
 
 1. **Bit-Blasting:** Rational numbers are represented as fixed-width two's complement boolean vectors configured globally via `size <int> <frac>` (or `size + <int> <frac>` for non-negative numbers).
 2. **3-CNF Compilation:** Expressions are decomposed into elementary operations, simplified through variable linking and CNF reductions (unit propagation, pair reduction, pure literal elimination), and compiled into ≤3-literal clauses.
-3. **Solving:** The resulting 3-CNF formula is solved using **MiniSat (WASM)** by default, the built-in backtracking JS solver, or exported via **DIMACS CNF** to external SAT/SMT solvers.
+3. **Solving:** The resulting 3-CNF formula is solved using bundled WebAssembly SAT solvers or the built-in backtracking JS solver, or exported via **DIMACS CNF** to external SAT/SMT solvers.
 
 ## Quick Example
 
@@ -35,21 +36,15 @@ npm install
 npm run dev
 ```
 
-In the editor toolbar, you can switch between **MiniSat (WASM)** and **Built-in JS**, or click **To DIMACS** to export the compiled DIMACS CNF formula, run it in any local or online SAT solver, and paste the output back to decode the solution.
+In the editor toolbar, you can switch between bundled **WebAssembly** solvers (**Kissat**, **CaDiCaL**, **MapleSAT**, **Glucose**, **MiniSat**) and **Built-in JS**, or click **To DIMACS** to export the compiled DIMACS CNF formula, run it in any local or online SAT solver, and paste the output back to decode the solution.
+
 
 ## Node.js CLI
 
 Run `.eproto` files directly from the terminal without a browser:
 
 ```bash
-# Solve using the bundled MiniSat WASM solver (default, no extra dependencies)
 node cli/index.js examples/root.eproto
-
-# Or via npm script
-npm run cli examples/root.eproto
-
-# Solve using the built-in pure JS 3-SAT solver (slow)
-node cli/index.js examples/example.eproto --solver builtin
 ```
 
 ### Using External DIMACS Solvers
@@ -73,6 +68,15 @@ node cli/index.js examples/root.eproto --solver cryptominisat
 
 ## License & Third-Party Software
 
-This project uses the following open-source software:
+This project includes unofficial custom WebAssembly builds of the following open-source CDCL SAT solvers, compiled with Emscripten:
 
-* **[MiniSat](http://minisat.se)** (`public/libs/minisat.wasm`, `public/libs/minisat.js`) — Copyright (c) 2003–2006, Niklas Een, Niklas Sörensson; Copyright (c) 2007–2010, Niklas Sörensson. Licensed under the **MIT License** (see [`public/libs/LICENSE-MINISAT.txt`](public/libs/LICENSE-MINISAT.txt)).
+* **[Kissat](https://github.com/arminbiere/kissat)** (`public/libs/kissat/kissat.wasm`, `public/libs/kissat/kissat.js`, [`build.sh`](public/libs/kissat/build.sh)) — Copyright (c) 2020–2024, Armin Biere et al. Licensed under the **MIT License** (see [`public/libs/kissat/LICENSE`](public/libs/kissat/LICENSE)).
+
+* **[CaDiCaL](https://github.com/arminbiere/cadical)** (`public/libs/cadical/cadical.wasm`, `public/libs/cadical/cadical.js`, [`build.sh`](public/libs/cadical/build.sh)) — Copyright (c) 2016–2024, Armin Biere et al. Licensed under the **MIT License** (see [`public/libs/cadical/LICENSE`](public/libs/cadical/LICENSE)).
+
+* **[MapleSAT](https://github.com/curtisbright/maplesat)** (`public/libs/maplesat/maplesat.wasm`, `public/libs/maplesat/maplesat.js`, [`build.sh`](public/libs/maplesat/build.sh)) — Copyright (c) 2016, Jia Hui Liang, Vijay Ganesh et al. Licensed under the **MIT License** (see [`public/libs/maplesat/LICENSE`](public/libs/maplesat/LICENSE)).
+
+* **[Glucose](https://github.com/audemard/glucose)** (`public/libs/glucose/glucose.wasm`, `public/libs/glucose/glucose.js`, [`build.sh`](public/libs/glucose/build.sh)) — Copyright (c) 2009–2016, Gilles Audemard, Laurent Simon. Licensed under the **MIT License** (see [`public/libs/glucose/LICENSE`](public/libs/glucose/LICENSE)).
+
+* **[MiniSat](https://github.com/niklasso/minisat)** (`public/libs/minisat/minisat.wasm`, `public/libs/minisat/minisat.js`, [`build.sh`](public/libs/minisat/build.sh)) — Copyright (c) 2003–2006, Niklas Een, Niklas Sörensson; Copyright (c) 2007–2010, Niklas Sörensson. Licensed under the **MIT License** (see [`public/libs/minisat/LICENSE`](public/libs/minisat/LICENSE)).
+

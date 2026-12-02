@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue'
-import { createRawMinisatRunner } from '../domain/minisatSolver.js'
+import { useDimacsSolver } from '../composables/useDimacsSolver.js'
 import DimacsSolverNotes from './DimacsSolverNotes.vue'
+import { WASM_SOLVERS } from '../domain/solverTypes.js'
 
 const DEFAULT_DIMACS = `p cnf 3 3
 1 -2 3 0
@@ -10,37 +11,27 @@ const DEFAULT_DIMACS = `p cnf 3 3
 
 const dimacsInput = ref(DEFAULT_DIMACS)
 const solverOutput = ref('')
-const isSolving = ref(false)
+const selectedSolver = ref(WASM_SOLVERS[0].id)
 const solveDuration = ref(null)
 const errorMsg = ref('')
 const copied = ref(false)
 
-async function handleSolve() {
+const { isCalculating, progressMsg, solve, stop } = useDimacsSolver({
+  onSuccess: ({ output, duration }) => {
+    solveDuration.value = duration
+    solverOutput.value = String(output || '').trim()
+  },
+  onError: (msg) => {
+    errorMsg.value = msg
+  }
+})
+
+function handleSolve() {
   errorMsg.value = ''
   solverOutput.value = ''
   solveDuration.value = null
 
-  const trimmed = dimacsInput.value.trim()
-  if (!trimmed) {
-    errorMsg.value = 'Enter a DIMACS CNF formula first.'
-    return
-  }
-
-  isSolving.value = true
-  try {
-    const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href
-    const runMiniSat = await createRawMinisatRunner(baseUrl)
-    const t0 = performance.now()
-    const rawResult = runMiniSat(trimmed)
-    const t1 = performance.now()
-
-    solveDuration.value = Math.round(t1 - t0)
-    solverOutput.value = rawResult.trim()
-  } catch (err) {
-    errorMsg.value = err?.message || 'MiniSat execution failed'
-  } finally {
-    isSolving.value = false
-  }
+  solve(dimacsInput.value.trim(), selectedSolver.value)
 }
 
 function handleFileUpload(event) {
@@ -58,15 +49,6 @@ function handleFileUpload(event) {
   event.target.value = ''
 }
 
-/*
-function loadExample() {
-  dimacsInput.value = DEFAULT_DIMACS
-  solverOutput.value = ''
-  errorMsg.value = ''
-  solveDuration.value = null
-}
-*/
-
 async function copyOutput() {
   if (!solverOutput.value) return
   try {
@@ -82,10 +64,10 @@ async function copyOutput() {
 </script>
 
 <template>
-  <div class="dimacs-draft">
-    <p class="draft-description">
+  <div class="dimacs-solver">
+    <p class="solver-description">
       Solve boolean satisfiability problems in standard DIMACS CNF format directly in your browser
-      with MiniSat.
+      using WebAssembly SAT solvers.
     </p>
 
     <div class="editor-box">
@@ -96,7 +78,6 @@ async function copyOutput() {
             Load .cnf File
             <input type="file" accept=".cnf,.dimacs,.txt" hidden @change="handleFileUpload" />
           </label>
-          <!-- <button type="button" class="mini-btn" @click="loadExample">Reset Example</button> -->
         </div>
       </div>
 
@@ -109,9 +90,28 @@ async function copyOutput() {
     </div>
 
     <div class="run-bar">
-      <button type="button" class="solve-btn" :disabled="isSolving" @click="handleSolve">
-        {{ isSolving ? 'Solving...' : 'Solve DIMACS' }}
+      <div class="solver-switch" role="group" aria-label="Select SAT solver">
+        <button
+          v-for="item in WASM_SOLVERS"
+          :key="item.id"
+          type="button"
+          :class="['switch-option', { 'is-active': selectedSolver === item.id }]"
+          :disabled="isCalculating"
+          @click="selectedSolver = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <button type="button" class="solve-btn" :disabled="isCalculating" @click="handleSolve">
+        {{ isCalculating ? 'Solving...' : 'Solve DIMACS' }}
       </button>
+
+      <button v-if="isCalculating" type="button" class="stop-btn" @click="stop">Stop</button>
+    </div>
+
+    <div v-if="isCalculating && progressMsg" class="progress-banner">
+      {{ progressMsg }}
     </div>
 
     <div v-if="errorMsg" class="error-banner">
@@ -121,7 +121,7 @@ async function copyOutput() {
     <div v-if="solverOutput" class="output-box">
       <div class="box-header">
         <div class="output-title-group">
-          <span>MiniSat Standard Output</span>
+          <span>Standard Output</span>
           <span v-if="solveDuration !== null" class="time-badge">{{ solveDuration }} ms</span>
         </div>
         <button type="button" class="mini-btn" @click="copyOutput">
@@ -136,20 +136,20 @@ async function copyOutput() {
 </template>
 
 <style scoped>
-.dimacs-draft {
+.dimacs-solver {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.draft-description {
+.solver-description {
   margin: 0;
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--text-secondary);
 }
 
-.draft-description strong {
+.solver-description strong {
   color: var(--text-main);
 }
 
@@ -231,8 +231,9 @@ async function copyOutput() {
 .run-bar {
   display: flex;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-
 .solve-btn {
   padding: 8px 20px;
   font-family: var(--font-sans);
@@ -274,5 +275,72 @@ async function copyOutput() {
   background-color: var(--bg-editor);
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.solver-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border-color);
+  background-color: #f1f5f9;
+}
+
+.switch-option {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.switch-option:hover:not(:disabled):not(.is-active) {
+  color: var(--text-main);
+  background-color: rgba(255, 255, 255, 0.6);
+}
+
+.switch-option.is-active {
+  background-color: #ffffff;
+  color: #1d4ed8;
+  border-color: #cbd5e1;
+  box-shadow: inset 0 -1px 0 #2563eb;
+}
+
+.switch-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stop-btn {
+  padding: 8px 16px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: var(--status-error);
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.stop-btn:hover {
+  background-color: var(--status-error-hover);
+}
+
+.progress-banner {
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-secondary);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
 }
 </style>

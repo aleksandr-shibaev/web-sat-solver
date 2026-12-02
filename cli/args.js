@@ -3,9 +3,9 @@ import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { SUPPORTED_SOLVERS } from './dimacsAdapter.js'
-import { SOLVER_TYPES } from '../src/domain/solverTypes.js'
 
-export const ALL_SOLVERS = [SOLVER_TYPES.MINISAT, SOLVER_TYPES.BUILTIN, ...SUPPORTED_SOLVERS]
+export const DEFAULT_SOLVER = 'kissat'
+export const ALL_SOLVERS = ['kissat', 'builtin', ...SUPPORTED_SOLVERS]
 
 export function parseCliArgs(argv) {
   const { values, positionals } = parseArgs({
@@ -15,7 +15,7 @@ export function parseCliArgs(argv) {
       solver: {
         type: 'string',
         short: 's',
-        default: SOLVER_TYPES.MINISAT
+        default: DEFAULT_SOLVER
       }
     }
   })
@@ -28,7 +28,7 @@ export function parseCliArgs(argv) {
   if (!filePath) {
     throw new Error(
       `Usage: node cli/index.js <file.eproto> [--solver <name>]\n` +
-      `Available solvers: ${ALL_SOLVERS.join(', ')} (default: ${SOLVER_TYPES.MINISAT})`
+      `Available solvers: ${ALL_SOLVERS.join(', ')} (default: ${DEFAULT_SOLVER})`
     )
   }
 

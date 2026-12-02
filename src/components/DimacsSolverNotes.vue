@@ -1,3 +1,7 @@
+<script setup>
+import { REPO_BLOB_BASE, WASM_SOLVERS_INFO } from '../domain/solversMeta.js'
+</script>
+
 <template>
   <div class="dimacs-notes">
     <!-- Educational Guide: What is DIMACS CNF -->
@@ -139,19 +143,52 @@ SAT
     </section>
 
     <section class="info-section">
-      <h2 class="info-heading">About the Solver</h2>
+      <h2 class="info-heading">About the Solvers</h2>
       <p class="info-text">
-        This page runs the classic C++
-        <a href="http://minisat.se" target="_blank" rel="noopener noreferrer" class="info-link"
-          ><strong>MiniSat</strong></a
-        >
-        CDCL solver directly inside your browser. The solver was compiled from C++ to WebAssembly
-        using
-        <a href="https://emscripten.org" target="_blank" rel="noopener noreferrer" class="info-link"
-          ><strong>Emscripten</strong></a
-        >, allowing DIMACS CNF formulas to be solved locally on your machine (in your browser) with
-        no server backend.
+        This page runs CDCL SAT solvers directly inside your browser. All solvers were compiled to
+        WebAssembly using <strong>Emscripten</strong>, allowing DIMACS CNF formulas to be solved
+        locally on your machine with no server backend.
       </p>
+      <p class="info-text">
+        These are unofficial custom trimmed 32-bit WebAssembly builds adapted to run inside a Web
+        Worker via a minimal C/IPASIR interface.
+      </p>
+
+      <div class="solvers-grid">
+        <div v-for="solver in WASM_SOLVERS_INFO" :key="solver.name" class="solver-card">
+          <div class="solver-title">{{ solver.name }}</div>
+          <div class="solver-meta">
+            Original repository:
+            <a
+              :href="solver.sourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="info-link"
+              >{{ solver.sourceUrl }}</a
+            >
+          </div>
+          <div class="solver-meta">
+            License:
+            <a
+              :href="solver.licenseUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="info-link"
+              >{{ solver.licenseLabel }}</a
+            >
+          </div>
+          <div class="solver-meta">
+            Build script:
+            <a
+              :href="`${REPO_BLOB_BASE}/${solver.buildScript}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="info-link"
+              >{{ solver.buildScript }}</a
+            >
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 </template>
@@ -295,5 +332,36 @@ SAT
 
 .res-true {
   color: #15803d;
+}
+
+.info-text + .info-text {
+  margin-top: 8px;
+}
+
+.solvers-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.solver-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-editor);
+}
+
+.solver-title {
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.solver-meta {
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
 </style>

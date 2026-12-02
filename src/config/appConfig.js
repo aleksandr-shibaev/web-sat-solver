@@ -1,6 +1,6 @@
 import { markRaw } from 'vue'
 import { DRAFT_CHUNKS } from '../drafts/index.js'
-import DimacsSolverDraft from '../drafts/DimacsSolver.vue'
+import DimacsSolverDraft from '../components/DimacsSolver.vue'
 
 export const GITHUB_REPO_URL = 'https://github.com/aleksandr-shibaev/web-sat-solver'
 

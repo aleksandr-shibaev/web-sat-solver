@@ -1,10 +1,10 @@
 <p class="chunk-paragraph">
-  <strong>Proto Equation Language</strong> is a declarative constraint language that compiles arithmetic, bitwise, and logical equations into
+  <strong>Proto Equation Language</strong> is a declarative constraint language that compiles
+  arithmetic, bitwise, and logical equations into
   <strong style="white-space: nowrap">3-CNF-SAT</strong> boolean formulas (at most 3 literals per
-  clause) and solves them directly in the browser using <strong>MiniSat (WebAssembly)</strong> or
-  a built-in JS solver.
+  clause) and solves them directly in the browser using WebAssembly SAT solvers or a built-in JS
+  solver.
 </p>
-
 
 <p class="chunk-paragraph">
   <strong>Quick Start:</strong> Enter your constraints in the editor (or click
@@ -44,14 +44,84 @@ size 8 0</pre>
 </div>
 <br />
 <p class="chunk-paragraph">
-    <strong>Compilation Trade-off:</strong> This tool attempts to build a 3-CNF formula with the
-    smallest possible number of clauses. While this is not always achieved, keep in mind that a
-    minimal clause count is not always good — it is not optimal for SAT solvers and slows down the 
-    search. Moreover, restricting every clause to at most 3 literals is suboptimal for solvers and
-    is done intentionally for educational purposes — specifically to meet the goal of constructing
-    a strict 3-SAT instance where each clause contains 3 or fewer literals with a minimal number
-    of clauses.
+  <strong>Compilation Trade-off:</strong> This tool attempts to build a 3-CNF formula with the
+  smallest possible number of clauses. While this is not always achieved, keep in mind that a
+  minimal clause count is not always good — it is not optimal for SAT solvers and slows down the
+  search. Moreover, restricting every clause to at most 3 literals is suboptimal for solvers and is
+  done intentionally for educational purposes — specifically to meet the goal of constructing a
+  strict 3-SAT instance where each clause contains 3 or fewer literals with a minimal number of
+  clauses.
 </p>
+
+<p class="chunk-paragraph">
+  <strong>Bundled WebAssembly Solvers:</strong> Unofficial custom trimmed WebAssembly builds
+  compiled with
+  <a href="https://emscripten.org/" target="_blank" rel="noopener noreferrer">Emscripten</a> to run
+  inside a Web Worker.
+</p>
+
+<ul>
+  <li>
+    <strong class="wasm-solver-name">Kissat</strong>
+    <a
+      href="https://github.com/aleksandr-shibaev/web-sat-solver/tree/main/public/libs/kissat/build.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      >build.sh</a
+    >, <a href="libs/kissat/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>,
+    <a href="https://github.com/arminbiere/kissat" target="_blank" rel="noopener noreferrer"
+      >github.com/arminbiere/kissat</a
+    >
+  </li>
+  <li>
+    <strong class="wasm-solver-name">CaDiCaL</strong>
+    <a
+      href="https://github.com/aleksandr-shibaev/web-sat-solver/tree/main/public/libs/cadical/build.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      >build.sh</a
+    >, <a href="libs/cadical/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>,
+    <a href="https://github.com/arminbiere/cadical" target="_blank" rel="noopener noreferrer"
+      >github.com/arminbiere/cadical</a
+    >
+  </li>
+  <li>
+    <strong class="wasm-solver-name">MapleSAT</strong>
+    <a
+      href="https://github.com/aleksandr-shibaev/web-sat-solver/tree/main/public/libs/maplesat/build.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      >build.sh</a
+    >, <a href="libs/maplesat/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>,
+    <a href="https://github.com/curtisbright/maplesat" target="_blank" rel="noopener noreferrer"
+      >github.com/curtisbright/maplesat</a
+    >
+  </li>
+  <li>
+    <strong class="wasm-solver-name">Glucose</strong>
+    <a
+      href="https://github.com/aleksandr-shibaev/web-sat-solver/tree/main/public/libs/glucose/build.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      >build.sh</a
+    >, <a href="libs/glucose/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>,
+    <a href="https://github.com/audemard/glucose" target="_blank" rel="noopener noreferrer"
+      >github.com/audemard/glucose</a
+    >
+  </li>
+  <li>
+    <strong class="wasm-solver-name">MiniSat</strong>
+    <a
+      href="https://github.com/aleksandr-shibaev/web-sat-solver/tree/main/public/libs/minisat/build.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      >build.sh</a
+    >, <a href="libs/minisat/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>,
+    <a href="https://github.com/niklasso/minisat" target="_blank" rel="noopener noreferrer"
+      >github.com/niklasso/minisat</a
+    >
+  </li>
+</ul>
 
 <p class="chunk-paragraph">
   <strong>DIMACS Export &amp; Import:</strong> Need more solving power right from the browser? Click
@@ -68,9 +138,7 @@ size 8 0</pre>
 
   <p class="chunk-paragraph">
     For local automation, scripting, and heavier benchmarks, clone the repository and use the
-    zero-dependency Node.js CLI runner (<code>cli/index.js</code>). By default, it executes
-    equations using the bundled <strong>MiniSat (WebAssembly)</strong> solver without requiring any
-    external binaries.
+    zero-dependency Node.js CLI runner (<code>cli/index.js</code>).
   </p>
 
   <p class="chunk-paragraph">
@@ -80,10 +148,6 @@ size 8 0</pre>
   </p>
 
   <ul class="cli-solvers-list">
-    <li>
-      <code>minisat</code> — Bundled C++ MiniSat compiled to WebAssembly (default, works out of the
-      box).
-    </li>
     <li><code>builtin</code> — Built-in slow and simple JavaScript 3-SAT solver.</li>
     <li><code>z3</code> — Microsoft Z3 SMT/SAT solver.</li>
     <li><code>cadical</code> — CaDiCaL CDCL SAT solver.</li>
@@ -95,16 +159,13 @@ size 8 0</pre>
 git clone https://github.com/aleksandr-shibaev/web-sat-solver
 cd web-sat-solver
 
-# 2. Run with the bundled MiniSat WASM solver (default, no extra dependencies)
-node cli/index.js examples/root.eproto
+# 2. run with the built-in slow and simple JS solver
+node cli/index.js examples/example.eproto
 
-# 3. Or run with the built-in slow and simple JS solver
-node cli/index.js examples/example.eproto --solver builtin
-
-# 4. Optional: install external DIMACS solvers on Linux (Debian/Ubuntu)
+# 3. Optional: install external DIMACS solvers on Linux (Debian/Ubuntu)
 sudo apt update &amp;&amp; sudo apt install -y z3 cadical cryptominisat
 
-# 5. Offload solving to external industrial DIMACS solvers
+# 4. Offload solving to external industrial DIMACS solvers
 node cli/index.js examples/root.eproto --solver z3
 node cli/index.js examples/root.eproto --solver cadical
 node cli/index.js examples/root.eproto --solver cryptominisat</pre>
@@ -339,5 +400,10 @@ node cli/index.js examples/root.eproto --solver cryptominisat</pre>
     padding: 2px 7px;
     border-radius: 4px;
     pointer-events: none;
+  }
+
+  .wasm-solver-name {
+    display: inline-block;
+    min-width: 82px;
   }
 </style>

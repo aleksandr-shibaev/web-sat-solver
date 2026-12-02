@@ -21,3 +21,6 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# Solvers build folders
+public/libs/*/src_repo/

@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { useSolver } from '../composables/useSolver.js'
+import { useEprotoSolver } from '../composables/useEprotoSolver.js'
 import { SOLVER_TYPES } from '../domain/solverTypes.js'
 
 function extractStats(payload) {
@@ -24,7 +24,7 @@ export function useDraftSolver({
   const stats = ref(null)
   const isOutdated = ref(false)
 
-  const { isCalculating, progressMsg, solve, stop } = useSolver({
+  const { isCalculating, progressMsg, solve, stop } = useEprotoSolver({
     onFinish: (payload) => {
       if (payload.isCrashError) {
         status.value = payload.message || 'Solver error'
@@ -69,7 +69,7 @@ export function useDraftSolver({
     }
   }
 
-  function runGeneratedCode(generatedCode, solverType = SOLVER_TYPES.MINISAT) {
+  function runGeneratedCode(generatedCode, solverType = SOLVER_TYPES.KISSAT) {
     clearResult()
     emit?.('copy-code', generatedCode)
     solve(generatedCode, { solverType })
