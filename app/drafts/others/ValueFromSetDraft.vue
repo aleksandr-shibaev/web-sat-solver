@@ -412,451 +412,236 @@ initWorkspace()
 </script>
 
 <template>
-  <div class="vfs-draft">
-    <p class="draft-description">
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
       Build a compact ternary condition tree for <code>x ?= values</code> by pairing numbers that
       share the most identical bits. Each bit position adds a clause penalty: <code>0</code> for two
       constants (<code>0</code> or <code>1</code>), <code>3</code> when pairing a constant with
       <code>x</code>, and <code>4</code> for <code>x</code> with <code>x</code>.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Challenges:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Challenges:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2.5 bg-muted/60 border-b border-default flex flex-wrap items-end justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-end gap-2.5 flex-1">
+          <UFormField label="var name" :ui="{ label: 'font-mono text-xs font-bold' }">
+            <UInput v-model="varNameInput" type="text" size="xs" class="w-16 font-mono" />
+          </UFormField>
 
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="config-grid">
-          <label class="cfg-field">
-            <span>var name</span>
-            <input v-model="varNameInput" type="text" class="cfg-input is-sm" />
-          </label>
-          <label class="cfg-field is-wide">
-            <span>values</span>
-            <input v-model="valuesInput" type="text" class="cfg-input" />
-          </label>
-          <label class="cfg-field">
-            <span>prefix</span>
-            <input v-model="prefixInput" type="text" class="cfg-input is-sm" />
-          </label>
-          <label class="cfg-field">
-            <span>index start</span>
-            <input
+          <UFormField
+            label="values"
+            class="flex-1 min-w-52"
+            :ui="{ label: 'font-mono text-xs font-bold' }"
+          >
+            <UInput v-model="valuesInput" type="text" size="xs" class="w-full font-mono" />
+          </UFormField>
+
+          <UFormField label="prefix" :ui="{ label: 'font-mono text-xs font-bold' }">
+            <UInput v-model="prefixInput" type="text" size="xs" class="w-16 font-mono" />
+          </UFormField>
+
+          <UFormField label="index start" :ui="{ label: 'font-mono text-xs font-bold' }">
+            <UInput
               v-model="startIndexInput"
               type="text"
               inputmode="numeric"
-              class="cfg-input is-sm"
+              size="xs"
+              class="w-16 font-mono"
             />
-          </label>
+          </UFormField>
         </div>
 
-        <button type="button" class="solve-btn" @click="initWorkspace">Generate</button>
+        <UButton
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-sparkles"
+          label="Generate"
+          @click="initWorkspace"
+        />
       </div>
-
-      <!-- Bit Rows Workspace -->
-      <div class="workspace-body">
-        <div class="workspace-top-bar">
-          <code class="expr-title">{{ headerExpression }}</code>
-          <span class="penalty-pill">
-            Total penalty: <strong>{{ totalPenalty }}</strong>
-          </span>
+      
+      <div class="flex flex-col gap-3 p-3.5 sm:p-4 bg-default">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-default">
+          <code class="font-mono text-xs sm:text-sm text-highlighted">{{ headerExpression }}</code>
+          <UBadge
+            color="primary"
+            variant="subtle"
+            size="sm"
+            class="font-mono"
+            :label="`Total penalty: ${totalPenalty}`"
+          />
         </div>
-
-        <!-- Bit Indices Header -->
-        <div v-if="bitIndexes.length > 0" class="bit-row is-header">
-          <div class="bit-cells">
-            <span v-for="bIdx in bitIndexes" :key="`idx-${bIdx}`" class="bit-cell is-idx">
+        
+        <div v-if="bitIndexes.length > 0" class="flex items-center gap-3.5 px-1.5 font-mono">
+          <div class="inline-flex gap-0.5">
+            <span
+              v-for="bIdx in bitIndexes"
+              :key="`idx-${bIdx}`"
+              class="w-5.5 h-5.5 inline-flex items-center justify-center text-[11px] font-bold text-muted"
+            >
               {{ bIdx }}
             </span>
           </div>
-          <span class="row-desc is-muted">bit index</span>
+          <span class="text-xs text-muted">bit index</span>
         </div>
-
-        <!-- Active Values / Intermediate Nodes -->
-        <div class="rows-list">
+        
+        <div class="flex flex-col gap-1 overflow-x-auto">
           <button
             v-for="node in visibleNodes"
             :key="node.id"
             type="button"
-            :class="['bit-row', 'is-selectable', { 'is-selected': selectedIds.includes(node.id) }]"
+            :class="[
+              'flex items-center gap-3.5 px-1.5 py-1 rounded border text-left font-mono text-xs cursor-pointer transition-colors',
+              selectedIds.includes(node.id)
+                ? 'bg-sky-100 border-sky-400'
+                : 'bg-transparent border-transparent hover:bg-slate-50 hover:border-slate-300'
+            ]"
             @click="toggleSelectNode(node.id)"
           >
-            <div class="bit-cells">
+            <div class="inline-flex gap-0.5 shrink-0">
               <span
                 v-for="(bit, bPos) in node.b"
                 :key="`${node.id}-${bPos}`"
-                :class="['bit-cell', bit === 'x' ? 'is-x' : bit === '1' ? 'is-one' : 'is-zero']"
+                :class="[
+                  'w-5.5 h-5.5 inline-flex items-center justify-center border font-bold text-xs',
+                  bit === 'x'
+                    ? 'bg-amber-100 text-amber-700 border-amber-300'
+                    : bit === '1'
+                      ? 'bg-blue-50 text-blue-700 border-slate-300'
+                      : 'bg-slate-50 text-slate-600 border-slate-300'
+                ]"
               >
                 {{ bit }}
               </span>
             </div>
-            <span class="row-desc">
+
+            <span class="text-highlighted whitespace-nowrap">
               <strong>{{ node.d }}</strong>
-              <span v-if="node.prev1 !== undefined" class="merge-parents">
+              <span v-if="node.prev1 !== undefined" class="text-toned ml-1.5">
                 ({{ node.prev1 }}, {{ node.prev2 }})
               </span>
             </span>
           </button>
 
-          <div
+          <UAlert
             v-if="completionResult"
-            :class="['done-banner', { 'is-worse': completionResult.isWorse }]"
-          >
-            {{ completionResult.text }}
-          </div>
+            :color="completionResult.isWorse ? 'warning' : 'success'"
+            variant="subtle"
+            :icon="completionResult.isWorse ? 'i-lucide-triangle-alert' : 'i-lucide-check-circle-2'"
+            :ui="{ description: 'font-mono text-xs' }"
+            :description="completionResult.text"
+          />
         </div>
-
-        <!-- Selection Preview & Actions -->
-        <div class="selection-panel">
-          <div class="preview-box">
+        
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/50 border border-default rounded-md"
+        >
+          <div class="flex flex-col gap-1 font-mono text-xs text-highlighted">
             <template v-if="pairPreview">
-              <div class="preview-line">
-                <span class="preview-label">Pair:</span>
+              <div>
+                <span class="text-toned mr-1.5">Pair:</span>
                 <code>{{ pairPreview.n0.b.join('') }}</code> ({{ pairPreview.n0.d }}) +
                 <code>{{ pairPreview.n1.b.join('') }}</code> ({{ pairPreview.n1.d }})
               </div>
-              <div class="preview-line">
-                <span class="preview-label">Merged:</span>
-                <code class="merged-bits">{{ pairPreview.b.join('') }}</code>
+              <div>
+                <span class="text-toned mr-1.5">Merged:</span>
+                <code class="font-bold text-primary">{{ pairPreview.b.join('') }}</code>
                 · Step penalty: <strong>+{{ pairPreview.penalty }}</strong>
               </div>
             </template>
 
             <template v-else-if="singlePreview">
-              <div class="preview-line">
-                <span class="preview-label">Single:</span>
+              <div>
+                <span class="text-toned mr-1.5">Single:</span>
                 <code>{{ singlePreview.n0.b.join('') }}</code> ({{ singlePreview.n0.d }})
               </div>
-              <div class="preview-line">
-                <span class="preview-label">Step penalty:</span>
+              <div>
+                <span class="text-toned mr-1.5">Step penalty:</span>
                 <strong>+{{ singlePreview.penalty }}</strong>
               </div>
             </template>
 
-            <div v-else class="preview-placeholder">
+            <div v-else class="text-muted">
               Click <strong>1</strong> or <strong>2</strong> bit rows above to preview merge &amp;
               clause penalty.
             </div>
           </div>
 
-          <div class="action-buttons">
-            <button
-              type="button"
-              class="act-btn"
+          <div class="flex flex-wrap items-center gap-2">
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="xs"
+              icon="i-lucide-undo-2"
+              label="Back"
               :disabled="history.length === 0"
+              class="font-mono"
               @click="handleBack"
-            >
-              Back
-            </button>
-            <button
-              type="button"
-              class="act-btn is-primary"
+            />
+            <UButton
+              color="primary"
+              :variant="selectedIds.length === 2 ? 'soft' : 'outline'"
+              size="xs"
+              icon="i-lucide-git-merge"
+              label="Add pair"
               :disabled="selectedIds.length !== 2"
+              class="font-mono"
               @click="handleAddPair"
-            >
-              Add pair
-            </button>
-            <button
-              type="button"
-              class="act-btn is-primary"
+            />
+            <UButton
+              color="primary"
+              :variant="selectedIds.length === 1 ? 'soft' : 'outline'"
+              size="xs"
+              icon="i-lucide-corner-down-right"
+              label="Add single"
               :disabled="selectedIds.length !== 1"
+              class="font-mono"
               @click="handleAddSingle"
-            >
-              Add single
-            </button>
+            />
           </div>
         </div>
       </div>
     </div>
-
-    <!-- Generated E0 Code Output -->
-    <div v-if="generatedCode" class="draft-card">
-      <div class="card-header">
-        <span class="code-card-title">Generated .eproto Code</span>
-        <div class="code-actions">
-          <button type="button" class="act-btn" @click="handleCopyGenerated">Copy Code</button>
-        </div>
+    
+    <div v-if="generatedCode" class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex items-center justify-between gap-2"
+      >
+        <span class="font-mono text-xs font-bold text-highlighted">Generated .eproto Code</span>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="xs"
+          icon="i-lucide-arrow-right"
+          label="Copy Code"
+          class="font-mono"
+          @click="handleCopyGenerated"
+        />
       </div>
 
-      <pre class="code-output">{{ generatedCode }}</pre>
+      <pre
+        class="m-0 p-3.5 font-mono text-xs leading-relaxed text-default bg-default overflow-x-auto"
+        >{{ generatedCode }}</pre>
     </div>
 
     <ValueFromSetNotes />
   </div>
 </template>
-
-<style scoped>
-.vfs-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.config-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  flex: 1;
-}
-
-.cfg-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.cfg-field.is-wide {
-  flex: 1;
-  min-width: 210px;
-}
-
-.cfg-input {
-  padding: 5px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.cfg-input.is-sm {
-  width: 68px;
-}
-
-.cfg-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.workspace-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-  background-color: #ffffff;
-}
-
-.workspace-top-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.expr-title {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-main);
-}
-
-.penalty-pill {
-  padding: 3px 9px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: #1e3a8a;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-}
-
-.rows-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.bit-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 4px 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
-.bit-row.is-selectable {
-  cursor: pointer;
-}
-
-.bit-row.is-selectable:hover {
-  background-color: #f8fafc;
-  border-color: #cbd5e1;
-}
-
-.bit-row.is-selected {
-  background-color: #e0f2fe;
-  border-color: #38bdf8;
-}
-
-.bit-cells {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.bit-cell {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #cbd5e1;
-  font-weight: 700;
-  font-size: 0.76rem;
-}
-
-.bit-cell.is-idx {
-  border-color: transparent;
-  color: var(--text-muted);
-  font-size: 0.7rem;
-}
-
-.bit-cell.is-zero {
-  background-color: #f8fafc;
-  color: #475569;
-}
-
-.bit-cell.is-one {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-}
-
-.bit-cell.is-x {
-  background-color: #fef3c7;
-  color: #b45309;
-  border-color: #fcd34d;
-}
-
-.row-desc {
-  color: var(--text-main);
-  font-size: 0.8rem;
-}
-
-.row-desc.is-muted {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-.merge-parents {
-  color: var(--text-secondary);
-  margin-left: 6px;
-}
-
-.done-banner {
-  padding: 10px 12px;
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
-.selection-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  background-color: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-}
-
-.preview-box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-main);
-}
-
-.preview-label {
-  color: var(--text-secondary);
-  margin-right: 6px;
-}
-
-.merged-bits {
-  font-weight: 700;
-  color: #1d4ed8;
-}
-
-.preview-placeholder {
-  color: var(--text-muted);
-}
-
-.action-buttons,
-.code-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.act-btn {
-  padding: 6px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-strong);
-  cursor: pointer;
-}
-
-.act-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.act-btn.is-primary:not(:disabled) {
-  background-color: #eff6ff;
-  border-color: #3b82f6;
-  color: #1d4ed8;
-}
-
-.code-card-title {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.code-output {
-  margin: 0;
-  padding: 12px 14px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  overflow-x: auto;
-}
-
-.done-banner.is-worse {
-  background-color: #fffbeb;
-  border-color: #fde68a;
-  color: #92400e;
-}
-</style>

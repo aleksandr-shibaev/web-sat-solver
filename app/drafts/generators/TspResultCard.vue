@@ -1,6 +1,4 @@
 <script setup>
-import { computed } from 'vue'
-
 const props = defineProps({
   solution: {
     type: Object,
@@ -38,122 +36,68 @@ const displaySteps = computed(() =>
 </script>
 
 <template>
-  <div :class="['result-card', { 'is-outdated': isOutdated }]">
-    <div class="result-header">
-      <div class="result-headline">
-        <span :class="['result-badge', { 'is-outdated': isOutdated }]">
-          {{ isOutdated ? 'OUTDATED' : 'OPTIMAL' }}
-        </span>
-        <span class="result-main">
-          {{ isOutdated ? 'Previous Tour Cost:' : 'Min Tour Cost:' }}
-          <strong>{{ displayCost }}</strong>
-        </span>
-        <span v-if="isOutdated" class="outdated-hint">
-          (graph modified — click Find Shortest Tour to re-optimize)
-        </span>
+  <UAlert
+    :color="isOutdated ? 'warning' : 'primary'"
+    variant="subtle"
+    :ui="{ description: 'space-y-2.5' }"
+  >
+    <template #title>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+          <UBadge
+            :color="isOutdated ? 'warning' : 'primary'"
+            variant="solid"
+            size="xs"
+            :label="isOutdated ? 'OUTDATED' : 'OPTIMAL'"
+          />
+          <span class="text-highlighted">
+            {{ isOutdated ? 'Previous Tour Cost:' : 'Min Tour Cost:' }}
+            <strong>{{ displayCost }}</strong>
+          </span>
+          <span v-if="isOutdated" class="text-xs text-warning">
+            (graph modified — click Find Shortest Tour to re-optimize)
+          </span>
+        </div>
+
+        <UBadge
+          v-if="stats && !isOutdated"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          class="font-mono"
+          :label="`${stats.duration} ms · ${stats.vars} vars · ${stats.clauses} clauses`"
+        />
       </div>
+    </template>
 
-      <span v-if="stats && !isOutdated" class="solution-meta">
-        {{ stats.duration }} ms · {{ stats.vars }} vars · {{ stats.clauses }} clauses
-      </span>
-    </div>
-
-    <div class="tour-summary-line">
-      <strong>Tour:</strong> <code>{{ solution.path.join(' → ') }}</code>
-    </div>
-
-    <div v-if="showSteps" class="steps-list">
+    <template #description>
       <div
-        v-for="(step, idx) in displaySteps"
-        :key="`${step.from}-${step.to}-${idx}`"
-        class="step-row"
+        class="px-2.5 py-1.5 font-mono text-xs sm:text-sm text-highlighted bg-default border border-slate-300 rounded"
       >
-        <span class="step-index">{{ idx + 1 }}.</span>
-        <span class="step-edge">
-          <strong>{{ step.from }}</strong> → <strong>{{ step.to }}</strong>
-        </span>
-        <span class="step-weight"
-          >weight: <strong>{{ step.weight }}</strong></span
-        >
+        <strong>Tour:</strong> <code>{{ solution.path.join(' → ') }}</code>
       </div>
-    </div>
 
-    <div class="sum-breakdown">
-      <strong>Sum:</strong>
-      {{ displayCost }} =
-      {{ displaySteps.map((s) => s.weight).join(' + ') }}
-    </div>
-  </div>
+      <div v-if="showSteps" class="flex flex-col gap-1">
+        <div
+          v-for="(step, idx) in displaySteps"
+          :key="`${step.from}-${step.to}-${idx}`"
+          class="flex items-center justify-between gap-2.5 px-2.5 py-1 font-mono text-xs text-highlighted bg-default border border-slate-200 rounded"
+        >
+          <span class="text-muted min-w-6">{{ idx + 1 }}.</span>
+          <span class="flex-1">
+            <strong>{{ step.from }}</strong> → <strong>{{ step.to }}</strong>
+          </span>
+          <span class="text-toned">
+            weight: <strong class="text-primary">{{ step.weight }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-1.5 border-t border-slate-200 font-mono text-xs text-toned">
+        <strong>Sum:</strong>
+        {{ displayCost }} =
+        {{ displaySteps.map((s) => s.weight).join(' + ') }}
+      </div>
+    </template>
+  </UAlert>
 </template>
-
-<style scoped>
-.result-card.is-outdated {
-  background-color: #fffbeb;
-  border-color: #fde68a;
-  border-left-color: #f59e0b;
-}
-
-.result-badge.is-outdated {
-  color: #92400e;
-  background-color: #fef3c7;
-  border-color: #fcd34d;
-}
-
-.outdated-hint {
-  font-size: 0.76rem;
-  color: #92400e;
-}
-
-.tour-summary-line {
-  padding: 6px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-}
-
-.steps-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.step-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 4px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid #e2e8f0;
-}
-
-.step-index {
-  color: var(--text-muted);
-  min-width: 24px;
-}
-
-.step-edge {
-  flex: 1;
-}
-
-.step-weight {
-  color: var(--text-secondary);
-}
-
-.step-weight strong {
-  color: var(--accent-primary);
-}
-
-.sum-breakdown {
-  padding-top: 6px;
-  border-top: 1px solid #e2e8f0;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-</style>

@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import TspResultCard from './TspResultCard.vue'
 import {
@@ -10,7 +9,7 @@ import {
 
 const emit = defineEmits(['copy-code'])
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: '4×4 Symmetric Matrix (optimal = 80)',
     matrixText: ['0  10 15 20', '10 0  35 25', '15 35 0  30', '20 25 30 0'].join('\n')
@@ -23,12 +22,12 @@ const PRESETS = Array.of(
     label: '5×5 Sparse Asymmetric Matrix with "_" (optimal = 19)',
     matrixText: ['0 3 _ 8 _', '_ 0 4 2 7', '6 _ 0 _ 3', '5 _ 9 0 4', '2 6 _ _ 0'].join('\n')
   }
-)
+]
 
-const matrixInput = ref(PRESETS.at(0).matrixText)
+const matrixInput = ref(PRESETS[0].matrixText)
 const validationError = ref('')
 
-let lastVerticesSnapshot = Array.of()
+let lastVerticesSnapshot = []
 let lastWeightsSnapshot = {}
 
 const parsedPreview = computed(() => parseDistanceMatrix(matrixInput.value))
@@ -81,93 +80,105 @@ function handleSolveTsp() {
 </script>
 
 <template>
-  <div class="tsp-matrix-draft">
-    <p class="draft-description">
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
       Find the shortest Hamiltonian tour from a symmetric or asymmetric
-      <strong>N×N distance matrix</strong> (use <code>_</code> or <code>0</code> off-diagonal for
-      missing arcs).
+      <strong class="text-highlighted">N×N distance matrix</strong> (use <code>_</code> or
+      <code>0</code> off-diagonal for missing arcs).
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="header-stats">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-2 font-mono text-xs text-toned">
           <span
-            ><strong>{{ parsedPreview.size }}×{{ parsedPreview.size }}</strong> matrix</span
+            ><strong class="text-highlighted"
+              >{{ parsedPreview.size }}×{{ parsedPreview.size }}</strong
+            >
+            matrix</span
           >
-          <span class="sep">·</span>
+          <span class="text-muted">·</span>
           <span
-            ><strong>{{ parsedPreview.edges.length }}</strong> directed arcs</span
+            ><strong class="text-highlighted">{{ parsedPreview.edges.length }}</strong> directed
+            arcs</span
           >
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolveTsp">
-          Find Shortest Tour
-        </button>
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Find Shortest Tour"
+          @click="handleSolveTsp"
+        />
       </div>
 
       <textarea
         v-model="matrixInput"
-        class="matrix-textarea"
+        class="w-full p-3.5 font-mono text-sm leading-relaxed text-default bg-default resize-y border-none outline-none"
         rows="7"
         placeholder="0  10 15 20&#10;5  0  9  10&#10;6  13 0  12&#10;8  8  9  0"
         :disabled="isCalculating"
         spellcheck="false"
       />
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Converting matrix to directed arc constraints and solving...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Converting matrix to directed arc constraints and solving...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
 
     <TspResultCard v-if="solutionResult" :solution="solutionResult" :stats="solveStats" />
   </div>
 </template>
-
-<style scoped>
-.tsp-matrix-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.matrix-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.86rem;
-  line-height: 1.65;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-</style>

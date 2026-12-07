@@ -1,14 +1,25 @@
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ['@nuxt/content', '@nuxt/eslint'],
-  css: ['~/assets/css/main.css', '~/assets/css/docs.css'],
+  modules: ['@nuxt/ui', '@nuxt/content', '@nuxt/eslint'],
+  css: ['~/assets/css/main.css'],
 
+  colorMode: {
+    preference: 'light',
+    fallback: 'light',
+    storageKey: 'sat-solver-theme'
+  },
 
+  icon: {
+    provider: 'iconify',
+    serverBundle: false,
+    clientBundle: {
+      scan: true
+    }
+  },
 
   app: {
     baseURL: '/web-sat-solver/',
     //baseURL: '/',
-    pageTransition: { name: 'content-slide', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'en' },
       title: 'Proto Equation Language v0.1 - 3-SAT Playground',

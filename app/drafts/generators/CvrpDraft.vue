@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import { useSvgCanvas } from '../useSvgCanvas.js'
 import { TRIP_COLORS, buildRouteArcs, generateCvrpCode, decodeCvrpSolution } from './cvrpCodec.js'
@@ -9,35 +8,35 @@ const emit = defineEmits(['copy-code'])
 const SVG_WIDTH = 560
 const SVG_HEIGHT = 330
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: '5 Clients · Truck Capacity 10 t',
     capacity: '10',
     depot: { id: 'D', x: 280, y: 165 },
-    clients: Array.of(
+    clients: [
       { id: 'C1', name: 'Store 1', x: 150, y: 75, demand: 4 },
       { id: 'C2', name: 'Store 2', x: 120, y: 235, demand: 3 },
       { id: 'C3', name: 'Store 3', x: 255, y: 280, demand: 3 },
       { id: 'C4', name: 'Store 4', x: 430, y: 95, demand: 5 },
       { id: 'C5', name: 'Store 5', x: 425, y: 245, demand: 4 }
-    )
+    ]
   },
   {
     label: '6 Clients · Truck Capacity 12 t (3 Trips)',
     capacity: '12',
     depot: { id: 'D', x: 280, y: 165 },
-    clients: Array.of(
+    clients: [
       { id: 'C1', name: 'Hub A', x: 115, y: 70, demand: 6 },
       { id: 'C2', name: 'Hub B', x: 195, y: 55, demand: 5 },
       { id: 'C3', name: 'Hub C', x: 110, y: 250, demand: 7 },
       { id: 'C4', name: 'Hub D', x: 440, y: 65, demand: 6 },
       { id: 'C5', name: 'Hub E', x: 470, y: 195, demand: 5 },
       { id: 'C6', name: 'Hub F', x: 375, y: 275, demand: 5 }
-    )
+    ]
   }
-)
+]
 
-const initialPreset = PRESETS.at(0)
+const initialPreset = PRESETS[0]
 const capacityInput = ref(initialPreset.capacity)
 const depot = ref({ ...initialPreset.depot })
 const clients = ref(initialPreset.clients.map((c) => ({ ...c })))
@@ -196,57 +195,74 @@ function handleSolveCvrp() {
   }
 }
 </script>
-
 <template>
-  <div class="cvrp-draft">
-    <p class="draft-description">
-      Plan multi-stop delivery trips from central <strong>Depot (D)</strong> with limited
-      <strong>Truck Capacity</strong>. Click empty map space to add a client, drag points to move,
-      or double-click a client to remove.
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
+      Plan multi-stop delivery trips from central
+      <strong class="text-highlighted">Depot (D)</strong> with limited
+      <strong class="text-highlighted">Truck Capacity</strong>. Click empty map space to add a
+      client, drag points to move, or double-click a client to remove.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="fleet-controls">
-          <label class="num-field">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 font-mono text-xs font-bold text-highlighted">
             <span>Truck Capacity:</span>
-            <input
+            <UInput
               v-model="capacityInput"
               type="text"
               inputmode="numeric"
-              class="mini-input"
+              size="xs"
               :disabled="isCalculating"
+              class="w-14 font-mono"
               @input="markModified"
             />
           </label>
-          <span class="demand-pill">
-            <strong>{{ clients.length }}</strong> clients · Total demand:
-            <strong>{{ totalDemand }}</strong>
+
+          <span class="font-mono text-xs text-toned">
+            <strong class="text-highlighted">{{ clients.length }}</strong> clients · Total demand:
+            <strong class="text-highlighted">{{ totalDemand }}</strong>
           </span>
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolveCvrp">
-          Optimize Routes
-        </button>
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Optimize Routes"
+          @click="handleSolveCvrp"
+        />
       </div>
 
       <svg
@@ -283,7 +299,7 @@ function handleSolveCvrp() {
             :y1="depot.y"
             :x2="c.x"
             :y2="c.y"
-            class="spoke-line"
+            class="stroke-slate-200 stroke-[1.25] [stroke-dasharray:4_4]"
           />
         </g>
 
@@ -322,9 +338,13 @@ function handleSolveCvrp() {
             width="32"
             height="32"
             rx="4"
-            class="depot-rect"
+            class="fill-slate-800 stroke-slate-900 stroke-2"
           />
-          <text :x="depot.x" :y="depot.y + 4" class="depot-label">
+          <text
+            :x="depot.x"
+            :y="depot.y + 4"
+            class="font-mono text-xs font-extrabold fill-white [text-anchor:middle] pointer-events-none"
+          >
             {{ depot.id }}
           </text>
         </g>
@@ -337,26 +357,48 @@ function handleSolveCvrp() {
           @pointerdown.stop="startDrag({ type: 'client', index: idx })"
           @dblclick.stop="removeClient(idx)"
         >
-          <circle :cx="c.x" :cy="c.y" r="16" class="client-circle" />
-          <text :x="c.x" :y="c.y + 4" class="client-label">
+          <circle :cx="c.x" :cy="c.y" r="16" class="fill-white stroke-slate-800 stroke-2" />
+          <text
+            :x="c.x"
+            :y="c.y + 4"
+            class="font-mono text-[11px] font-bold fill-slate-900 [text-anchor:middle] pointer-events-none"
+          >
             {{ c.id }}
           </text>
-          <rect :x="c.x + 8" :y="c.y - 21" width="22" height="14" rx="3" class="demand-tag-bg" />
-          <text :x="c.x + 19" :y="c.y - 11" class="demand-tag-text">{{ c.demand }}t</text>
+          <rect
+            :x="c.x + 8"
+            :y="c.y - 21"
+            width="22"
+            height="14"
+            rx="3"
+            class="fill-blue-50 stroke-blue-300 stroke-1"
+          />
+          <text
+            :x="c.x + 19"
+            :y="c.y - 11"
+            class="font-mono text-[9px] font-bold fill-blue-700 [text-anchor:middle] pointer-events-none"
+          >
+            {{ c.demand }}t
+          </text>
         </g>
       </svg>
-
       <!-- Compact Demand Editor Bar -->
-      <div class="demands-bar">
-        <span class="demands-title">Client Demands:</span>
-        <div class="demands-chips">
-          <label v-for="c in clients" :key="`dem-${c.id}`" class="demand-chip">
+      <div
+        class="px-3.5 py-2 bg-muted/50 border-t border-default flex flex-wrap items-center gap-2"
+      >
+        <span class="font-mono text-xs font-bold text-toned">Client Demands:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <label
+            v-for="c in clients"
+            :key="`dem-${c.id}`"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-default border border-default rounded font-mono text-xs font-semibold"
+          >
             <span>{{ c.id }}:</span>
             <input
               v-model.number="c.demand"
               type="text"
               inputmode="numeric"
-              class="chip-input"
+              class="w-7 p-0.5 border-b border-slate-400 font-mono text-xs font-bold text-center text-primary bg-transparent outline-none"
               :disabled="isCalculating"
               @input="markModified"
             />
@@ -364,260 +406,91 @@ function handleSolveCvrp() {
         </div>
       </div>
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Optimizing multi-trip vehicle routes...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Optimizing multi-trip vehicle routes...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solutionResult" :class="['result-card', { 'is-outdated': isOutdated }]">
-      <div class="result-header">
-        <div class="result-headline">
-          <span :class="['result-badge', { 'is-outdated': isOutdated }]">
-            {{ isOutdated ? 'OUTDATED' : 'OPTIMAL' }}
-          </span>
-          <span class="result-main">
-            Total Fleet Distance: <strong>{{ solutionResult.totalDistance }}</strong> ({{
-              solutionResult.tripsCount
-            }}
-            trips)
-          </span>
-        </div>
-
-        <span v-if="solveStats && !isOutdated" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <div class="trips-list">
-        <div
-          v-for="(trip, idx) in solutionResult.trips"
-          :key="trip.tripNumber"
-          class="trip-row"
-          :style="{ borderLeftColor: getTripColor(idx) }"
-        >
-          <div class="trip-top">
-            <span class="trip-badge" :style="{ color: getTripColor(idx) }">
-              Trip #{{ trip.tripNumber }}
-            </span>
-            <span class="trip-metrics">
-              Load: <strong>{{ trip.load }} / {{ trip.capacity }}</strong> · Dist:
-              <strong>{{ trip.distance }}</strong>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <UAlert
+      v-if="solutionResult"
+      :color="isOutdated ? 'warning' : 'primary'"
+      variant="subtle"
+      :ui="{ description: 'space-y-2' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge
+              :color="isOutdated ? 'warning' : 'primary'"
+              variant="solid"
+              size="xs"
+              :label="isOutdated ? 'OUTDATED' : 'OPTIMAL'"
+            />
+            <span class="text-highlighted">
+              Total Fleet Distance: <strong>{{ solutionResult.totalDistance }}</strong> ({{
+                solutionResult.tripsCount
+              }}
+              trips)
             </span>
           </div>
-          <div class="trip-route">
-            <code>{{ trip.path.join(' → ') }}</code>
+
+          <UBadge
+            v-if="solveStats && !isOutdated"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
+        </div>
+      </template>
+
+      <template #description>
+        <div class="flex flex-col gap-1.5">
+          <div
+            v-for="(trip, idx) in solutionResult.trips"
+            :key="trip.tripNumber"
+            class="flex flex-col gap-1 p-2.5 bg-default border border-slate-300 border-l-4 rounded"
+            :style="{ borderLeftColor: getTripColor(idx) }"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <span class="font-bold" :style="{ color: getTripColor(idx) }">
+                Trip #{{ trip.tripNumber }}
+              </span>
+              <span class="text-toned">
+                Load: <strong>{{ trip.load }} / {{ trip.capacity }}</strong> · Dist:
+                <strong>{{ trip.distance }}</strong>
+              </span>
+            </div>
+            <div class="font-mono text-xs text-highlighted">
+              <code>{{ trip.path.join(' → ') }}</code>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </UAlert>
   </div>
 </template>
-
-<style scoped>
-.cvrp-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fleet-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.num-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.mini-input {
-  width: 44px;
-  padding: 4px 6px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.mini-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.demand-pill {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.spoke-line {
-  stroke: #e2e8f0;
-  stroke-width: 1.25;
-  stroke-dasharray: 4 4;
-}
-
-.depot-rect {
-  fill: #1e293b;
-  stroke: #0f172a;
-  stroke-width: 2;
-}
-
-.depot-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 800;
-  fill: #ffffff;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.client-circle {
-  fill: #ffffff;
-  stroke: #1e293b;
-  stroke-width: 2;
-}
-
-.client-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  fill: #0f172a;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.demand-tag-bg {
-  fill: #eff6ff;
-  stroke: #93c5fd;
-  stroke-width: 1;
-}
-
-.demand-tag-text {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  fill: #1d4ed8;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.demands-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background-color: var(--bg-tertiary);
-  border-top: 1px solid var(--border-color);
-}
-
-.demands-title {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.demands-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.demand-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
-.chip-input {
-  width: 28px;
-  padding: 1px 3px;
-  border: none;
-  border-bottom: 1px solid var(--border-strong);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-align: center;
-  color: var(--accent-primary);
-  background: transparent;
-  outline: none;
-}
-
-.result-card.is-outdated {
-  background-color: #fffbeb;
-  border-color: #fde68a;
-  border-left-color: #f59e0b;
-}
-
-.result-badge.is-outdated {
-  color: #92400e;
-  background-color: #fef3c7;
-  border-color: #fcd34d;
-}
-
-.trips-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.trip-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 10px;
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-  border-left-width: 4px;
-}
-
-.trip-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-.trip-badge {
-  font-weight: 700;
-}
-
-.trip-metrics {
-  color: var(--text-secondary);
-}
-
-.trip-route {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-main);
-}
-</style>

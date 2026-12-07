@@ -243,47 +243,82 @@ function isSameNumber(idx) {
   return Boolean(selVal && idx !== selectedIndex.value && cells.value[idx]?.value === selVal)
 }
 
+function getCellClasses(idx, cell, isStatic = false) {
+  const row = Math.floor(idx / 9)
+  const col = idx % 9
+  const isSelected = !isStatic && selectedIndex.value === idx
+
+  return [
+    'w-[34px] h-[34px] sm:w-[42px] sm:h-[42px] p-0 flex items-center justify-center font-mono text-base sm:text-lg outline-none transition-colors',
+    isStatic ? 'cursor-default' : 'cursor-pointer',
+    col < 8
+      ? col === 2 || col === 5
+        ? 'border-r-2 border-r-slate-800'
+        : 'border-r border-r-slate-300'
+      : '',
+    row < 8
+      ? row === 2 || row === 5
+        ? 'border-b-2 border-b-slate-800'
+        : 'border-b border-b-slate-300'
+      : '',
+    cell.isGiven ? 'font-bold text-slate-900' : isStatic ? 'font-bold text-primary' : '',
+    isSelected
+      ? 'bg-blue-200 ring-2 ring-inset ring-primary'
+      : !isStatic && isSameNumber(idx)
+        ? 'bg-blue-100'
+        : !isStatic && isPeerCell(idx)
+          ? 'bg-slate-100'
+          : isStatic && !cell.isGiven
+            ? 'bg-slate-50'
+            : 'bg-default'
+  ]
+}
+
 onMounted(() => {
   selectedIndex.value = 0
 })
 </script>
 
 <template>
-  <div class="sudoku-draft">
-    <div class="mode-toolbar">
-      <div class="mode-switch" role="group" aria-label="Sudoku input format">
-        <button
-          type="button"
-          :class="['mode-btn', { 'is-active': inputMode === 'grid' }]"
-          :disabled="isCalculating"
-          @click="switchInputMode('grid')"
-        >
-          Interactive Grid
-        </button>
-        <button
-          type="button"
-          :class="['mode-btn', { 'is-active': inputMode === 'text' }]"
-          :disabled="isCalculating"
-          @click="switchInputMode('text')"
-        >
-          Text / 2D Array
-        </button>
+  <div class="flex flex-col gap-4">
+    
+    <div class="flex flex-col gap-2">
+      <div>
+        <UFieldGroup size="xs">
+          <UButton
+            :color="inputMode === 'grid' ? 'primary' : 'neutral'"
+            :variant="inputMode === 'grid' ? 'solid' : 'outline'"
+            label="Interactive Grid"
+            :disabled="isCalculating"
+            class="font-mono"
+            @click="switchInputMode('grid')"
+          />
+          <UButton
+            :color="inputMode === 'text' ? 'primary' : 'neutral'"
+            :variant="inputMode === 'text' ? 'solid' : 'outline'"
+            label="Text / 2D Array"
+            :disabled="isCalculating"
+            class="font-mono"
+            @click="switchInputMode('text')"
+          />
+        </UFieldGroup>
       </div>
 
-      <span class="mode-hint">
+      <p class="text-xs sm:text-sm text-toned">
         {{
           inputMode === 'grid'
             ? 'Click a cell and type 1–9, use Arrow keys to navigate, Backspace/0 to clear.'
             : 'Paste a 9×9 array or plain text using 1–9 for clues and "_" or "0" for empty cells.'
         }}
-      </span>
+      </p>
     </div>
 
-    <div class="sudoku-workspace">
+    
+    <div class="flex flex-wrap items-start gap-6">
       <!-- Mode 1: Interactive 9x9 Grid -->
       <div
         v-if="inputMode === 'grid'"
-        class="sudoku-board"
+        class="grid grid-cols-9 border-2 border-slate-800 bg-default shrink-0"
         role="grid"
         aria-label="Sudoku input 9 by 9 grid"
       >
@@ -294,17 +329,7 @@ onMounted(() => {
           type="button"
           role="gridcell"
           :aria-selected="selectedIndex === idx"
-          :class="[
-            'sudoku-cell',
-            {
-              'is-selected': selectedIndex === idx,
-              'is-peer': isPeerCell(idx),
-              'is-same-number': isSameNumber(idx),
-              'is-given': cell.isGiven,
-              'border-right-thick': idx % 9 === 2 || idx % 9 === 5,
-              'border-bottom-thick': Math.floor(idx / 9) === 2 || Math.floor(idx / 9) === 5
-            }
-          ]"
+          :class="getCellClasses(idx, cell, false)"
           @focus="selectedIndex = idx"
           @click="focusCell(idx)"
           @keydown="handleCellKeydown($event, idx)"
@@ -314,104 +339,147 @@ onMounted(() => {
       </div>
 
       <!-- Mode 2: Text / 2D Array Input -->
-      <div v-else class="text-input-pane">
-        <div class="format-badge">
+      <div
+        v-else
+        class="flex flex-col w-96 max-w-full border border-default rounded-md bg-default overflow-hidden"
+      >
+        <div
+          class="px-3 py-2 font-mono text-xs text-toned bg-muted/60 border-b border-default leading-relaxed"
+        >
           Format: 81 tokens (<code>1–9</code> = clue, <code>_</code> or <code>0</code> = empty;
           brackets &amp; commas optional)
         </div>
         <textarea
           v-model="rawTextInput"
-          class="sudoku-textarea"
+          class="w-full h-76 p-3.5 font-mono text-sm leading-relaxed text-default bg-default resize-y border-none outline-none"
           :placeholder="TEXT_FORMAT_PLACEHOLDER"
           :disabled="isCalculating"
           spellcheck="false"
         />
       </div>
-
-      <!-- Right Controls -->
-      <div class="sudoku-controls">
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolveSudoku">
-          Solve Sudoku
-        </button>
+      
+      <div class="flex flex-col gap-3 min-w-48">
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          block
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          icon="i-lucide-play"
+          label="Solve Sudoku"
+          block
+          @click="handleSolveSudoku"
+        />
 
         <template v-if="inputMode === 'grid'">
-          <div class="pad-label">Quick Input Pad</div>
-          <div class="number-pad">
-            <button
+          <div class="mt-1 font-mono text-xs font-bold uppercase tracking-wider text-muted">
+            Quick Input Pad
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <UButton
               v-for="n in 9"
               :key="n"
-              type="button"
-              class="pad-btn"
+              color="neutral"
+              variant="outline"
+              :label="String(n)"
               :disabled="isCalculating"
+              class="justify-center font-mono font-bold text-base h-10"
               @click="handlePadClick(n)"
-            >
-              {{ n }}
-            </button>
-            <button
-              type="button"
-              class="pad-btn is-erase"
+            />
+            <UButton
+              color="neutral"
+              variant="soft"
+              size="sm"
+              label="Clear Cell"
               :disabled="isCalculating"
+              class="col-span-3 justify-center font-mono"
               @click="handlePadClick(null)"
-            >
-              Clear Cell
-            </button>
+            />
           </div>
         </template>
 
-        <div class="preset-actions">
-          <button
-            type="button"
-            class="action-btn"
+        <div class="flex flex-col gap-1.5 pt-3 border-t border-default">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-rotate-ccw"
+            label="Load Default"
             :disabled="isCalculating"
+            block
+            class="font-mono"
             @click="loadDefaultPuzzle"
-          >
-            Load Default
-          </button>
-          <button type="button" class="action-btn" :disabled="isCalculating" @click="clearBoard">
-            Clear All
-          </button>
+          />
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            icon="i-lucide-trash-2"
+            label="Clear All"
+            :disabled="isCalculating"
+            block
+            class="font-mono"
+            @click="clearBoard"
+          />
         </div>
       </div>
     </div>
+    
+    <UAlert
+      v-if="textParseError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="textParseError"
+    />
 
-    <div v-if="textParseError" class="status-banner is-error">
-      {{ textParseError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Compiling Sudoku constraints to 3-CNF and solving...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Compiling Sudoku constraints to 3-CNF and solving...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solvedBoard" class="solution-section">
-      <div class="solution-header">
-        <span class="solution-title">Solved Sudoku</span>
-        <span v-if="solveStats" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <div v-if="solvedBoard" class="flex flex-col items-start gap-3.5 pt-5 border-t border-default">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base text-highlighted">Solved Sudoku</span>
+        <UBadge
+          v-if="solveStats"
+          color="neutral"
+          variant="subtle"
+          class="font-mono"
+          :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+        />
       </div>
 
-      <div class="sudoku-board is-readonly" aria-label="Solved Sudoku 9 by 9 grid">
+      <div
+        class="grid grid-cols-9 border-2 border-slate-800 bg-default"
+        aria-label="Solved Sudoku 9 by 9 grid"
+      >
         <template v-for="(row, rIdx) in solvedBoard" :key="rIdx">
           <div
             v-for="(cell, cIdx) in row"
             :key="`${rIdx}-${cIdx}`"
-            :class="[
-              'sudoku-cell',
-              'is-static',
-              cell.isGiven ? 'is-given' : 'is-solved',
-              {
-                'border-right-thick': cIdx === 2 || cIdx === 5,
-                'border-bottom-thick': rIdx === 2 || rIdx === 5
-              }
-            ]"
+            :class="getCellClasses(rIdx * 9 + cIdx, cell, true)"
           >
             {{ cell.value }}
           </div>
@@ -420,249 +488,3 @@ onMounted(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.sudoku-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.mode-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.mode-hint {
-  font-size: 0.86rem;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  flex-basis: 100%;
-}
-
-.sudoku-workspace {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 24px;
-}
-
-.sudoku-board {
-  display: grid;
-  grid-template-columns: repeat(9, 42px);
-  grid-template-rows: repeat(9, 42px);
-  border: 2px solid #1e293b;
-  background-color: var(--bg-editor);
-}
-
-.sudoku-cell {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 1.15rem;
-  background-color: var(--bg-editor);
-  border: none;
-  border-right: 1px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
-  cursor: pointer;
-  outline: none;
-  transition: background-color 0.1s ease;
-}
-
-.sudoku-cell.is-static {
-  cursor: default;
-}
-
-.sudoku-cell:nth-child(9n) {
-  border-right: none;
-}
-
-.sudoku-cell:nth-child(n + 73) {
-  border-bottom: none;
-}
-
-.sudoku-cell.border-right-thick {
-  border-right: 2px solid #1e293b;
-}
-
-.sudoku-cell.border-bottom-thick {
-  border-bottom: 2px solid #1e293b;
-}
-
-.sudoku-cell.is-given {
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.sudoku-cell.is-solved {
-  font-weight: 700;
-  color: #2563eb;
-  background-color: #f8fafc;
-}
-
-.sudoku-cell.is-peer {
-  background-color: #f1f5f9;
-}
-
-.sudoku-cell.is-same-number {
-  background-color: #dbeafe;
-}
-
-.sudoku-cell.is-selected {
-  background-color: #bfdbfe;
-  box-shadow: inset 0 0 0 2px #2563eb;
-}
-
-.text-input-pane {
-  display: flex;
-  flex-direction: column;
-  width: 382px;
-  max-width: 100%;
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-editor);
-}
-
-.format-badge {
-  padding: 8px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  line-height: 1.4;
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.sudoku-textarea {
-  width: 100%;
-  height: 310px;
-  padding: 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.86rem;
-  line-height: 1.65;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-
-.sudoku-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 196px;
-}
-
-.pad-label {
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.number-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.pad-btn {
-  height: 40px;
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.pad-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background-color: var(--bg-tertiary);
-}
-
-.pad-btn:disabled,
-.action-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.pad-btn.is-erase {
-  grid-column: span 3;
-  height: 36px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.preset-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
-}
-
-.action-btn {
-  padding: 7px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.action-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background-color: var(--bg-tertiary);
-}
-
-.solution-section {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-color);
-}
-
-.solution-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.solution-title {
-  font-family: var(--font-sans);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-@media (max-width: 520px) {
-  .sudoku-board {
-    grid-template-columns: repeat(9, 34px);
-    grid-template-rows: repeat(9, 34px);
-  }
-  .sudoku-cell {
-    width: 34px;
-    height: 34px;
-    font-size: 1rem;
-  }
-}
-</style>

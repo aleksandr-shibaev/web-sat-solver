@@ -1,5 +1,5 @@
 import { markRaw } from 'vue'
-import './drafts.css'
+
 import SudokuDraft from './generators/SudokuDraft.vue'
 import TspGraphDraft from './generators/TspGraphDraft.vue'
 import NQueensDraft from './generators/NQueensDraft.vue'

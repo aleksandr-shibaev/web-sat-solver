@@ -1,5 +1,4 @@
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { parseDimacsSolution } from '../../shared/domain/dimacsCodec.js'
 
 const props = defineProps({
@@ -12,18 +11,11 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'apply'])
 
-const handleKeydown = (e) => {
-  if (e.key === 'Escape' && props.visible) {
-    emit('close')
+const isOpen = computed({
+  get: () => props.visible,
+  set: (val) => {
+    if (!val) emit('close')
   }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleKeydown)
 })
 
 const solverOutputText = ref('')
@@ -48,8 +40,8 @@ sat
 
 watch(
   () => props.visible,
-  (isOpen) => {
-    if (isOpen) {
+  (open) => {
+    if (open) {
       solverOutputText.value = ''
       parseError.value = ''
       copied.value = false
@@ -91,312 +83,143 @@ function handleApplyResult() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="visible" class="dimacs-backdrop" @click.self="emit('close')">
-      <div class="dimacs-dialog" role="dialog" aria-modal="true">
-        <div class="dimacs-header">
-          <div class="dimacs-title-group">
-            <span class="dimacs-title">DIMACS CNF Export &amp; Solver Import</span>
-            <span v-if="!compileError" class="dimacs-meta">
-              {{ stats.varsCount }} vars · {{ stats.clausesCount }} clauses
-            </span>
-          </div>
+  <UModal
+    v-model:open="isOpen"
+    :ui="{
+      content: 'max-w-6xl w-[94vw] h-[88vh] flex flex-col',
+      body: 'flex-1 min-h-0 flex flex-col gap-4 overflow-hidden p-4 sm:p-5',
+      footer: 'justify-between gap-4'
+    }"
+  >
+    <template #header>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base text-highlighted">
+          DIMACS CNF Export &amp; Solver Import
+        </span>
+        <UBadge
+          v-if="!compileError"
+          color="neutral"
+          variant="subtle"
+          class="font-mono"
+          :label="`${stats.varsCount} vars · ${stats.clausesCount} clauses`"
+        />
+      </div>
+    </template>
 
-          <button type="button" class="close-btn" @click="emit('close')">Close</button>
-        </div>
-
-        <div class="dimacs-guide">
-          <p class="guide-lead">
-            <strong>What is DIMACS CNF?</strong> It is the universal plain-text format understood by
-            almost all SAT solvers (Z3, CaDiCaL, MiniSat, and web-based online SAT solvers).
-            Variable names are stored in memory automatically so your results can be decoded back.
+    <template #body>
+      
+      <UAlert
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-info"
+        title="What is DIMACS CNF?"
+        :ui="{ description: 'text-xs leading-relaxed space-y-1' }"
+      >
+        <template #description>
+          <p>
+            Universal plain-text format understood by almost all SAT solvers (Z3, CaDiCaL, MiniSat,
+            and online solvers). Variable names are stored automatically so results decode back.
           </p>
-          <div class="guide-steps">
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-highlighted pt-1">
+            <span><strong>1.</strong> Copy or download CNF from the left panel.</span>
+            <span><strong>2.</strong> Run it in any external SAT solver.</span>
             <span
-              ><strong>Step 1:</strong> Copy or download the generated CNF from the left
-              panel.</span
-            >
-            <span><strong>Step 2:</strong> Run it in any local or online SAT solver.</span>
-            <span
-              ><strong>Step 3:</strong> Paste the solver's output into the right panel and click
+              ><strong>3.</strong> Paste output on the right and click
               <strong>Show Result</strong>.</span
             >
           </div>
-        </div>
+        </template>
+      </UAlert>
+      
+      <UAlert
+        v-if="compileError"
+        color="error"
+        variant="soft"
+        icon="i-lucide-triangle-alert"
+        title="Compilation Error"
+        :ui="{ description: 'font-mono text-xs whitespace-pre-wrap' }"
+        :description="compileError"
+      />
 
-        <div v-if="compileError" class="dimacs-error-banner">
-          {{ compileError }}
-        </div>
-
-        <div v-else class="dimacs-grid">
-          <!-- Left Pane: DIMACS Output -->
-          <div class="dimacs-pane">
-            <div class="pane-head">
-              <span>1. Generated DIMACS CNF (Copy from here)</span>
-              <div class="pane-actions">
-                <button type="button" class="mini-btn" @click="handleCopyDimacs">
-                  {{ copied ? 'Copied!' : 'Copy' }}
-                </button>
-                <button type="button" class="mini-btn" @click="handleDownloadDimacs">
-                  Download .cnf
-                </button>
-              </div>
+      
+      <div v-else class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <div
+          class="flex flex-col min-h-0 border border-default rounded-md overflow-hidden bg-default"
+        >
+          <div
+            class="h-10 px-3 bg-muted/60 border-b border-default flex items-center justify-between gap-2 shrink-0"
+          >
+            <span class="font-mono text-xs font-bold text-toned truncate">
+              1. Generated DIMACS CNF
+            </span>
+            <div class="flex items-center gap-1.5">
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="xs"
+                :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+                :label="copied ? 'Copied!' : 'Copy'"
+                class="font-mono"
+                @click="handleCopyDimacs"
+              />
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="xs"
+                icon="i-lucide-download"
+                label="Download .cnf"
+                class="font-mono"
+                @click="handleDownloadDimacs"
+              />
             </div>
-            <textarea class="code-box" :value="dimacs" readonly spellcheck="false" />
           </div>
 
-          <!-- Right Pane: External Solver Output -->
-          <div class="dimacs-pane">
-            <div class="pane-head">
-              <span>2. External Solver Output (Paste here)</span>
-            </div>
-            <textarea
-              v-model="solverOutputText"
-              class="code-box"
-              :placeholder="OUTPUT_PLACEHOLDER"
-              spellcheck="false"
-            />
-          </div>
+          <textarea
+            :value="dimacs"
+            readonly
+            spellcheck="false"
+            class="flex-1 w-full p-3.5 font-mono text-xs leading-relaxed bg-default text-default resize-none border-none outline-none"
+          />
         </div>
-
-        <div class="dimacs-footer">
-          <span v-if="parseError" class="parse-error">{{ parseError }}</span>
-          <span v-else class="footer-hint" />
-
-          <div class="footer-actions">
-            <button type="button" class="secondary-btn" @click="emit('close')">Cancel</button>
-            <button
-              type="button"
-              class="primary-btn"
-              :disabled="Boolean(compileError)"
-              @click="handleApplyResult"
-            >
-              Show Result
-            </button>
+        
+        <div
+          class="flex flex-col min-h-0 border border-default rounded-md overflow-hidden bg-default"
+        >
+          <div
+            class="h-10 px-3 bg-muted/60 border-b border-default flex items-center justify-between shrink-0"
+          >
+            <span class="font-mono text-xs font-bold text-toned truncate">
+              2. External Solver Output (Paste here)
+            </span>
           </div>
+
+          <textarea
+            v-model="solverOutputText"
+            :placeholder="OUTPUT_PLACEHOLDER"
+            spellcheck="false"
+            class="flex-1 w-full p-3.5 font-mono text-xs leading-relaxed bg-default text-default resize-none border-none outline-none"
+          />
         </div>
       </div>
-    </div>
-  </Teleport>
+    </template>
+
+    <template #footer>
+      <span class="font-mono text-xs font-semibold text-error">
+        {{ parseError }}
+      </span>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <UButton color="neutral" variant="outline" label="Cancel" @click="emit('close')" />
+        <UButton
+          color="primary"
+          variant="solid"
+          icon="i-lucide-check"
+          label="Show Result"
+          :disabled="Boolean(compileError)"
+          @click="handleApplyResult"
+        />
+      </div>
+    </template>
+  </UModal>
 </template>
-
-<style scoped>
-.dimacs-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background-color: rgba(15, 23, 42, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.dimacs-dialog {
-  width: 92vw;
-  height: 90vh;
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-strong);
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
-}
-
-.dimacs-header {
-  height: 48px;
-  padding: 0 20px;
-  background-color: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
-
-.dimacs-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.dimacs-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--text-main);
-}
-
-.dimacs-meta {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-  padding: 2px 8px;
-  border: 1px solid var(--border-color);
-}
-
-.dimacs-guide {
-  padding: 12px 20px;
-  background-color: #f8fafc;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.guide-lead {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.guide-lead strong {
-  color: var(--text-main);
-}
-
-.guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  color: var(--text-main);
-}
-
-.close-btn,
-.mini-btn,
-.secondary-btn {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  padding: 4px 10px;
-  background-color: var(--bg-editor);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.close-btn:hover,
-.mini-btn:hover,
-.secondary-btn:hover {
-  border-color: var(--border-strong);
-  background-color: var(--bg-tertiary);
-}
-
-.dimacs-error-banner {
-  margin: 20px;
-  padding: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  color: var(--status-error);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-}
-
-.dimacs-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background-color: var(--border-color);
-}
-
-.dimacs-pane {
-  background-color: var(--bg-editor);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.pane-head {
-  height: 38px;
-  padding: 0 14px;
-  background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.pane-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.code-box {
-  flex: 1;
-  width: 100%;
-  resize: none;
-  border: none;
-  outline: none;
-  padding: 14px;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-
-.dimacs-footer {
-  height: 54px;
-  padding: 0 20px;
-  background-color: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-shrink: 0;
-}
-
-.footer-hint {
-  font-size: 0.83rem;
-  color: var(--text-secondary);
-}
-
-.parse-error {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: var(--status-error);
-  font-weight: 600;
-}
-
-.footer-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.primary-btn {
-  padding: 7px 20px;
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: var(--accent-primary);
-  border: none;
-  cursor: pointer;
-}
-
-.primary-btn:hover:not(:disabled) {
-  background-color: var(--accent-hover);
-}
-
-.primary-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (max-width: 820px) {
-  .dimacs-grid {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-  }
-}
-</style>

@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import {
   createKnapsackItem,
@@ -16,8 +15,8 @@ const MAX_RANDOM_WEIGHT = 15
 const MAX_RANDOM_VALUE = 30
 
 function createDefaultItems() {
-  const weights = Array.of(4, 3, 7, 2, 5, 6)
-  const values = Array.of(10, 7, 14, 4, 11, 12)
+  const weights = [4, 3, 7, 2, 5, 6]
+  const values = [10, 7, 14, 4, 11, 12]
 
   return weights.map((weight, idx) => createKnapsackItem(weight, values[idx]))
 }
@@ -29,7 +28,7 @@ const rawTextInput = ref(itemsToFormattedText(items.value))
 const textParseError = ref('')
 
 const selectedIds = ref(new Set())
-let lastItemsSnapshot = Array.of()
+let lastItemsSnapshot = []
 
 const {
   isCalculating,
@@ -131,208 +130,258 @@ function handleSolveKnapsack() {
 </script>
 
 <template>
-  <div class="knapsack-draft">
-    <div class="control-header">
-      <div class="header-top">
-        <div class="header-left-group">
-          <div class="mode-switch" role="group" aria-label="Knapsack input format">
-            <button
-              type="button"
-              :class="['mode-btn', { 'is-active': inputMode === 'table' }]"
+  <div class="flex flex-col gap-3">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3.5">
+          <UFieldGroup size="xs">
+            <UButton
+              :color="inputMode === 'table' ? 'primary' : 'neutral'"
+              :variant="inputMode === 'table' ? 'solid' : 'outline'"
+              label="Table"
               :disabled="isCalculating"
+              class="font-mono"
               @click="switchInputMode('table')"
-            >
-              Table
-            </button>
-            <button
-              type="button"
-              :class="['mode-btn', { 'is-active': inputMode === 'text' }]"
+            />
+            <UButton
+              :color="inputMode === 'text' ? 'primary' : 'neutral'"
+              :variant="inputMode === 'text' ? 'solid' : 'outline'"
+              label="Text / Array"
               :disabled="isCalculating"
+              class="font-mono"
               @click="switchInputMode('text')"
-            >
-              Text / Array
-            </button>
-          </div>
+            />
+          </UFieldGroup>
 
-          <label class="capacity-field">
-            <span class="field-label">Max Capacity</span>
-            <input
+          <label class="flex items-center gap-2 font-mono text-xs font-bold text-highlighted">
+            <span class="whitespace-nowrap">Max Capacity</span>
+            <UInput
               v-model.number="capacity"
               type="text"
               inputmode="numeric"
-              class="num-input is-capacity"
+              size="xs"
               :disabled="isCalculating"
+              class="w-20 font-mono"
             />
           </label>
         </div>
 
-        <div class="header-actions">
-          <button type="button" class="secondary-btn" :disabled="isCalculating" @click="addItem">
-            + Add random item
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-plus"
+            label="Add random item"
+            :disabled="isCalculating"
+            class="font-mono"
+            @click="addItem"
+          />
 
-          <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-            Stop Solving
-          </button>
-          <button
+          <UButton
+            v-if="isCalculating"
+            color="error"
+            variant="solid"
+            size="sm"
+            icon="i-lucide-square"
+            label="Stop Solving"
+            @click="stop"
+          />
+          <UButton
             v-else
-            type="button"
-            class="solve-btn"
+            color="primary"
+            variant="solid"
+            size="sm"
+            icon="i-lucide-play"
+            label="Maximize Value"
             :disabled="inputMode === 'table' && items.length === 0"
             @click="handleSolveKnapsack"
-          >
-            Maximize Value
-          </button>
+          />
         </div>
       </div>
 
-      <div class="header-stats">
-        <span class="stat-item"
-          ><strong>{{ items.length }}</strong> items</span
+      <div
+        class="px-3.5 py-1.5 bg-muted/50 border-t border-default flex flex-wrap items-center gap-2 font-mono text-xs text-toned"
+      >
+        <span
+          ><strong class="text-highlighted">{{ items.length }}</strong> items</span
         >
-        <span class="stat-sep">·</span>
-        <span class="stat-item"
-          >Weight sum: <strong>{{ totalAvailableWeight }}</strong></span
+        <span class="text-muted">·</span>
+        <span
+          >Weight sum: <strong class="text-highlighted">{{ totalAvailableWeight }}</strong></span
         >
-        <span class="stat-sep">·</span>
-        <span class="stat-item"
-          >Value sum: <strong>{{ totalAvailableValue }}</strong></span
+        <span class="text-muted">·</span>
+        <span
+          >Value sum: <strong class="text-highlighted">{{ totalAvailableValue }}</strong></span
         >
       </div>
     </div>
 
-    <!-- Parse Error Banner -->
-    <div v-if="textParseError" class="status-banner is-error">
-      {{ textParseError }}
-    </div>
+    
+    <UAlert
+      v-if="textParseError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="textParseError"
+    />
 
-    <!-- Progress Banner -->
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Running binary search over 3-SAT...' }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Running binary search over 3-SAT...'"
+    />
 
-    <!-- Error / UNSAT Banner -->
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
 
-    <!-- Optimal Solution Card -->
-    <div v-if="solutionResult" class="result-card">
-      <div class="result-header">
-        <div class="result-headline">
-          <span class="result-badge">OPTIMAL</span>
-          <span class="result-main-metric">
-            Max Value: <strong>{{ solutionResult.maxValue }}</strong>
-          </span>
-          <span class="result-sub-metric">
-            (Weight: <strong>{{ solutionResult.totalWeight }}</strong> / {{ capacity }})
-          </span>
+    
+    <UAlert
+      v-if="solutionResult"
+      color="primary"
+      variant="subtle"
+      :ui="{ description: 'space-y-2.5' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge color="primary" variant="solid" size="xs" label="OPTIMAL" />
+            <span class="text-highlighted">
+              Max Value: <strong>{{ solutionResult.maxValue }}</strong>
+            </span>
+            <span class="text-xs text-toned">
+              (Weight: <strong>{{ solutionResult.totalWeight }}</strong> / {{ capacity }})
+            </span>
+          </div>
+
+          <UBadge
+            v-if="solveStats"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
         </div>
+      </template>
 
-        <span v-if="solveStats" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <div v-if="solutionResult.pickedItems.length > 0" class="picked-summary">
-        <div class="picked-rows">
-          <div
-            v-for="picked in solutionResult.pickedItems"
-            :key="picked.id"
-            class="picked-row-item"
-          >
-            <code>{{ picked.varName }}</code>
-            <span class="picked-name">{{ picked.name }}</span>
-            <span class="picked-metrics"
-              >— weight: <strong>{{ picked.weight }}</strong>, value:
-              <strong>{{ picked.value }}</strong></span
+      <template #description>
+        <div v-if="solutionResult.pickedItems.length > 0" class="space-y-2">
+          <div class="flex flex-col gap-1">
+            <div
+              v-for="picked in solutionResult.pickedItems"
+              :key="picked.id"
+              class="flex flex-wrap items-center gap-2 px-2.5 py-1 font-mono text-xs text-highlighted bg-default border border-slate-300 rounded"
             >
+              <code class="text-primary font-bold">{{ picked.varName }}</code>
+              <span class="font-semibold">{{ picked.name }}</span>
+              <span class="text-toned"
+                >— weight: <strong>{{ picked.weight }}</strong>, value:
+                <strong>{{ picked.value }}</strong></span
+              >
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-200 font-mono text-xs text-toned space-y-0.5">
+            <div>
+              <strong>Weight:</strong>
+              {{ solutionResult.totalWeight }} =
+              {{ solutionResult.pickedItems.map((it) => it.weight).join(' + ') }}
+            </div>
+            <div>
+              <strong>Value:</strong>
+              {{ solutionResult.maxValue }} =
+              {{ solutionResult.pickedItems.map((it) => it.value).join(' + ') }}
+            </div>
           </div>
         </div>
 
-        <div class="equations-breakdown">
-          <div>
-            <strong>Weight:</strong>
-            {{ solutionResult.totalWeight }} =
-            {{ solutionResult.pickedItems.map((it) => it.weight).join(' + ') }}
-          </div>
-          <div>
-            <strong>Value:</strong>
-            {{ solutionResult.maxValue }} =
-            {{ solutionResult.pickedItems.map((it) => it.value).join(' + ') }}
-          </div>
+        <div v-else class="font-mono text-xs text-toned">
+          No items fit within capacity {{ capacity }} (optimal value = 0).
         </div>
-      </div>
-
-      <div v-else class="empty-picked">
-        No items fit within capacity {{ capacity }} (optimal value = 0).
-      </div>
-    </div>
+      </template>
+    </UAlert>
 
     <!-- Mode 1: Interactive Table -->
-    <div v-if="inputMode === 'table'" class="table-wrapper">
-      <table class="items-table">
+    <div
+      v-if="inputMode === 'table'"
+      class="border border-default rounded-md bg-default overflow-x-auto"
+    >
+      <table class="w-full border-collapse font-mono text-xs">
         <thead>
-          <tr>
-            <th class="col-var">Var</th>
-            <th class="col-name">Name</th>
-            <th class="col-num">Weight</th>
-            <th class="col-num">Value</th>
-            <th class="col-action" />
+          <tr class="bg-muted/50 border-b border-default text-toned uppercase">
+            <th class="w-12 py-2 px-2.5 text-left font-bold">Var</th>
+            <th class="min-w-32 py-2 px-2.5 text-left font-bold">Name</th>
+            <th class="w-24 py-2 px-2.5 text-left font-bold">Weight</th>
+            <th class="w-24 py-2 px-2.5 text-left font-bold">Value</th>
+            <th class="w-10 py-2 px-2.5 text-right" />
           </tr>
         </thead>
-        <tbody>
+        <tbody class="divide-y divide-default">
           <tr v-if="items.length === 0">
-            <td colspan="5" class="empty-row">
+            <td colspan="5" class="py-4 px-3 text-center text-muted">
               No items in the list. Click <strong>+ Add random item</strong> to add one.
             </td>
           </tr>
           <tr
             v-for="(item, idx) in items"
             :key="item.id"
-            :class="{ 'is-picked': selectedIds.has(item.id) }"
+            :class="selectedIds.has(item.id) ? 'bg-blue-50/80' : ''"
           >
-            <td class="col-var">
+            <td class="py-1.5 px-2.5 text-primary font-bold">
               <code>x{{ idx + 1 }}</code>
             </td>
-            <td class="col-name">
-              <input
+            <td class="py-1.5 px-2.5">
+              <UInput
                 v-model="item.name"
                 type="text"
-                class="text-input"
+                size="xs"
                 :placeholder="`Item ${idx + 1}`"
                 :disabled="isCalculating"
+                class="w-full font-mono"
               />
             </td>
-            <td class="col-num">
-              <input
+            <td class="py-1.5 px-2.5">
+              <UInput
                 v-model.number="item.weight"
                 type="text"
                 inputmode="numeric"
-                class="num-input"
+                size="xs"
                 :disabled="isCalculating"
+                class="w-full font-mono"
               />
             </td>
-            <td class="col-num">
-              <input
+            <td class="py-1.5 px-2.5">
+              <UInput
                 v-model.number="item.value"
                 type="text"
                 inputmode="numeric"
-                class="num-input"
+                size="xs"
                 :disabled="isCalculating"
+                class="w-full font-mono"
               />
             </td>
-            <td class="col-action">
-              <button
-                type="button"
-                class="remove-btn"
-                title="Remove item"
+            <td class="py-1.5 px-2.5 text-right">
+              <UButton
+                color="error"
+                variant="ghost"
+                size="xs"
+                icon="i-lucide-x"
+                aria-label="Remove item"
                 :disabled="isCalculating"
                 @click="removeItem(item.id)"
-              >
-                ×
-              </button>
+              />
             </td>
           </tr>
         </tbody>
@@ -340,14 +389,14 @@ function handleSolveKnapsack() {
     </div>
 
     <!-- Mode 2: Text / Array Input -->
-    <div v-else class="text-input-pane">
-      <div class="format-badge">
+    <div v-else class="border border-default rounded-md bg-default overflow-hidden">
+      <div class="px-3 py-1.5 font-mono text-xs text-toned bg-muted/50 border-b border-default">
         Format: <code>[{w: 3, v: 53, name: "Item 1"}, {w: 7, v: 41}, ...]</code> (<code>name</code>
         is optional)
       </div>
       <textarea
         v-model="rawTextInput"
-        class="knapsack-textarea"
+        class="w-full min-h-56 p-3.5 font-mono text-sm leading-relaxed text-default bg-default resize-y border-none outline-none"
         placeholder='[&#10;  {w: 3, v: 53, name: "Item 1"},&#10;  {w: 7, v: 41}&#10;]'
         :disabled="isCalculating"
         spellcheck="false"
@@ -355,308 +404,3 @@ function handleSolveKnapsack() {
     </div>
   </div>
 </template>
-
-<style scoped>
-.knapsack-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.control-header {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-editor);
-}
-
-.header-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-}
-
-.header-left-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.capacity-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.field-label {
-  white-space: nowrap;
-}
-
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.header-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  background-color: var(--bg-tertiary);
-  border-top: 1px solid var(--border-color);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.stat-item strong {
-  color: var(--text-main);
-  font-weight: 700;
-}
-
-.stat-sep {
-  color: var(--text-muted);
-}
-
-.secondary-btn {
-  padding: 6px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.secondary-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background-color: var(--bg-tertiary);
-}
-
-.secondary-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.result-sub-metric {
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-}
-
-.picked-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.picked-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.picked-row-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-}
-
-.picked-row-item code {
-  color: var(--accent-primary);
-  font-weight: 700;
-}
-
-.picked-name {
-  font-weight: 600;
-}
-
-.picked-metrics {
-  color: var(--text-secondary);
-}
-
-.equations-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-top: 6px;
-  border-top: 1px solid #e2e8f0;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.empty-picked {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.table-wrapper {
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-editor);
-  overflow-x: auto;
-}
-
-.items-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
-.items-table th {
-  padding: 6px 10px;
-  text-align: left;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.items-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.items-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.items-table tbody tr.is-picked {
-  background-color: #eff6ff;
-}
-
-.empty-row {
-  padding: 18px 12px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.col-var {
-  width: 48px;
-  color: var(--accent-primary);
-  font-weight: 700;
-}
-
-.col-name {
-  min-width: 130px;
-}
-
-.col-num {
-  width: 96px;
-}
-
-.col-action {
-  width: 34px;
-  text-align: right;
-}
-
-.text-input,
-.num-input {
-  width: 100%;
-  padding: 4px 7px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  box-sizing: border-box;
-  outline: none;
-}
-
-.num-input::-webkit-outer-spin-button,
-.num-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.num-input.is-capacity {
-  width: 84px;
-  background-color: var(--bg-secondary);
-  font-weight: 700;
-}
-
-.text-input:focus,
-.num-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.remove-btn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  line-height: 1;
-  color: var(--text-secondary);
-  background-color: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.remove-btn:hover:not(:disabled) {
-  color: var(--status-error);
-  border-color: #fecaca;
-  background-color: #fef2f2;
-}
-
-.remove-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.text-input-pane {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-editor);
-}
-
-.format-badge {
-  padding: 7px 12px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.knapsack-textarea {
-  width: 100%;
-  min-height: 220px;
-  padding: 12px 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-</style>

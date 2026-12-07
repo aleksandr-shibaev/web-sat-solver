@@ -16,13 +16,6 @@ function getSectionItems(prefix) {
 const docsItems = computed(() => getSectionItems('/docs'))
 const examplesItems = computed(() => getSectionItems('/examples'))
 
-const topTabs = computed(() => [
-  { id: 'doc', title: 'Documentation', to: docsItems.value[0]?.path || '/docs/intro' },
-  { id: 'examples', title: 'Examples', to: examplesItems.value[0]?.path || '/examples/max-sat' },
-  { id: 'drafts', title: 'Drafts', to: `/drafts/${DRAFT_CHUNKS[0]?.id || 'sudoku-visual'}` },
-  { id: 'dimacs', title: 'DIMACS Solver', to: '/dimacs' }
-])
-
 const activeTab = computed(() => {
   if (route.path.startsWith('/examples')) return 'examples'
   if (route.path.startsWith('/drafts')) return 'drafts'
@@ -30,23 +23,71 @@ const activeTab = computed(() => {
   return 'doc'
 })
 
-const sidebarItems = computed(() => {
-  if (activeTab.value === 'examples') return examplesItems.value
-  if (activeTab.value === 'drafts') {
-    return DRAFT_CHUNKS.map((d) => ({
-      path: `/drafts/${d.id}`,
-      title: d.title,
-      group: d.group
+const topNavItems = computed(() => [
+  {
+    label: 'Documentation',
+    icon: 'i-lucide-book-open',
+    to: docsItems.value[0]?.path || '/docs/intro',
+    active: activeTab.value === 'doc'
+  },
+  {
+    label: 'Examples',
+    icon: 'i-lucide-code-2',
+    to: examplesItems.value[0]?.path || '/examples/max-sat',
+    active: activeTab.value === 'examples'
+  },
+  {
+    label: 'Drafts',
+    icon: 'i-lucide-layout-grid',
+    to: `/drafts/${DRAFT_CHUNKS[0]?.id || 'sudoku-visual'}`,
+    active: activeTab.value === 'drafts'
+  },
+  {
+    label: 'DIMACS Solver',
+    icon: 'i-lucide-binary',
+    to: '/dimacs',
+    active: activeTab.value === 'dimacs'
+  }
+])
+
+const sidebarNavItems = computed(() => {
+  const currentClean = route.path.replace(/\/$/, '') || '/'
+  const isRoot = currentClean === '/'
+
+  if (activeTab.value === 'examples') {
+    return examplesItems.value.map((item) => ({
+      label: item.title,
+      to: item.path
     }))
   }
-  return docsItems.value
-})
 
-const activeSidebarPath = computed(() => {
-  const clean = route.path.replace(/\/$/, '') || '/'
-  if (clean === '/') return docsItems.value[0]?.path || '/docs/intro'
-  if (clean === '/drafts') return `/drafts/${DRAFT_CHUNKS[0]?.id || 'sudoku-visual'}`
-  return clean
+  if (activeTab.value === 'drafts') {
+    const groups = {}
+    for (const d of DRAFT_CHUNKS) {
+      const groupName = d.group || 'Generators'
+      if (!groups[groupName]) groups[groupName] = []
+      const itemPath = `/drafts/${d.id}`
+      groups[groupName].push({
+        label: d.title,
+        to: itemPath,
+        active:
+          currentClean === itemPath || (currentClean === '/drafts' && d.id === DRAFT_CHUNKS[0]?.id)
+            ? true
+            : undefined
+      })
+    }
+    return Object.entries(groups).map(([label, children]) => ({
+      label,
+      defaultOpen: true,
+      children
+    }))
+  }
+
+  return docsItems.value.map((item, idx) => ({
+    label: item.title,
+    to: item.path,
+    active: isRoot && idx === 0 ? true : undefined
+  }))
 })
 
 const isSingleToolPage = computed(() => activeTab.value === 'dimacs')
@@ -61,159 +102,114 @@ watch(
   }
 )
 </script>
-
 <template>
-  <div class="docs-shell">
-    <DocsTopNav
-      :tabs="topTabs"
-      :active-tab="activeTab"
-      :is-mobile-menu-open="isMobileMenuOpen"
-      @toggle-mobile-menu="isMobileMenuOpen = !isMobileMenuOpen"
-      @navigate="isMobileMenuOpen = false"
-    />
-
-    <div class="page-with-sidebar">
-      <div :class="['sidebar-wrapper', { 'is-hidden': isSingleToolPage }]">
-        <Sidebar
-          :items="sidebarItems"
-          :active-path="activeSidebarPath"
-          :collapsed="isDesktopCollapsed"
-          :mobile-open="isMobileMenuOpen"
-          @navigate="isMobileMenuOpen = false"
-        />
-      </div>
-
-      <div :class="['sidebar-divider-line', { 'is-hidden': isSingleToolPage }]">
-        <button
-          type="button"
-          :aria-expanded="!isDesktopCollapsed"
-          :aria-label="isDesktopCollapsed ? 'Expand chapters sidebar' : 'Collapse chapters sidebar'"
-          :class="['edge-pill', { 'is-collapsed': isDesktopCollapsed }]"
-          :title="isDesktopCollapsed ? 'Expand chapters' : 'Collapse chapters'"
-          @click="isDesktopCollapsed = !isDesktopCollapsed"
+  <div class="flex flex-col flex-1 min-h-0 w-full">
+    
+    <UHeader
+      v-model:open="isMobileMenuOpen"
+      :ui="{
+        container: 'max-w-none w-full mx-0 px-4!',
+        left: 'flex-none gap-6',
+        right: 'flex-none'
+      }"
+    >
+      <template #left>
+        <NuxtLink
+          to="/"
+          class="flex items-center gap-2 font-mono font-bold text-sm tracking-tight shrink-0"
         >
-          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="size-5 shrink-0">
             <path
-              :d="isDesktopCollapsed ? 'M4.5 2.5L8 6L4.5 9.5' : 'M7.5 2.5L4 6L7.5 9.5'"
-              stroke="currentColor"
-              stroke-width="1.6"
+              d="M12 15 L33 32 L12 49 M33 32 L52 32"
+              stroke="#334155"
+              stroke-width="6.5"
               stroke-linecap="round"
               stroke-linejoin="round"
+              fill="none"
             />
+            <circle cx="12" cy="15" r="7" fill="#0f172a" />
+            <circle cx="12" cy="49" r="7" fill="#64748b" />
+            <circle cx="52" cy="32" r="8" fill="#2563eb" />
           </svg>
-        </button>
-      </div>
+          <span>Proto EL <span class="font-normal text-muted">v0.1</span></span>
+        </NuxtLink>
 
-      <section ref="contentAreaRef" class="content-area">
+        <UNavigationMenu :items="topNavItems" variant="pill" class="hidden lg:flex" />
+      </template>
+
+      <template #right>
+        <UButton
+          to="https://github.com/aleksandr-shibaev/web-sat-solver"
+          target="_blank"
+          icon="i-simple-icons-github"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          class="ml-10"
+          aria-label="GitHub repository"
+        />
+      </template>
+
+      <template #body>
+        <div class="flex flex-col gap-4">
+          <UNavigationMenu :items="topNavItems" orientation="vertical" />
+          <USeparator v-if="!isSingleToolPage" />
+          <UNavigationMenu
+            v-if="!isSingleToolPage"
+            :key="activeTab"
+            :items="sidebarNavItems"
+            orientation="vertical"
+          />
+        </div>
+      </template>
+    </UHeader>
+    
+    <div class="flex flex-1 min-h-0 w-full">
+      
+      <aside
+        v-if="!isSingleToolPage"
+        :class="[
+          'hidden lg:flex flex-col shrink-0 border-r border-default bg-elevated/40 transition-all duration-200 overflow-hidden',
+          isDesktopCollapsed ? 'w-11' : 'w-48 min-[1600px]:w-68'
+        ]"
+      >
+        <div v-show="!isDesktopCollapsed" class="flex-1 overflow-y-auto pt-5 px-2.5 pb-2.5">
+          <UNavigationMenu
+            :key="activeTab"
+            :items="sidebarNavItems"
+            orientation="vertical"
+            :ui="{
+              link: 'text-[13px] py-1.5 items-start',
+              linkLabel: 'whitespace-normal leading-snug break-words'
+            }"
+          />
+        </div>
+
+        <div
+          :class="[
+            'mt-auto flex items-center p-2 border-t border-default/60',
+            isDesktopCollapsed ? 'justify-center' : 'justify-end'
+          ]"
+        >
+          <UButton
+            :icon="isDesktopCollapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            class="cursor-pointer"
+            :aria-label="isDesktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+            @click="isDesktopCollapsed = !isDesktopCollapsed"
+          />
+        </div>
+      </aside>
+
+
+      <section
+        ref="contentAreaRef"
+        class="flex-1 min-w-0 bg-muted/30 lg:overflow-y-auto pt-6 pb-6 px-6 lg:px-9"
+      >
         <slot />
       </section>
     </div>
   </div>
 </template>
-<style scoped>
-.docs-shell {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-}
-
-.page-with-sidebar {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-}
-
-.sidebar-wrapper {
-  display: flex;
-  flex-shrink: 0;
-  overflow: hidden;
-  max-width: 320px;
-  opacity: 1;
-  transition:
-    max-width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.18s ease;
-}
-
-.sidebar-wrapper.is-hidden {
-  max-width: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.sidebar-divider-line {
-  position: relative;
-  width: 1px;
-  background-color: var(--border-color);
-  flex-shrink: 0;
-  z-index: 15;
-  opacity: 1;
-  transition:
-    opacity 0.18s ease,
-    width 0.24s ease;
-}
-
-.sidebar-divider-line.is-hidden {
-  width: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.edge-pill {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translate(0, -50%);
-  width: 14px;
-  height: 84px;
-  padding: 0;
-  border-radius: 0 4px 4px 0;
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  border-left: none;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
-  transition: all 0.15s ease;
-}
-
-.edge-pill:hover,
-.edge-pill.is-collapsed {
-  border-color: var(--border-strong);
-  color: var(--text-main);
-  background-color: var(--bg-tertiary);
-}
-
-.content-area {
-  flex: 1;
-  min-width: 0;
-  padding: 24px 36px;
-  background-color: var(--bg-secondary);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
-@media (max-width: 960px) {
-  .page-with-sidebar {
-    flex-direction: column;
-  }
-  .sidebar-wrapper {
-    max-width: 100%;
-  }
-  .sidebar-wrapper.is-hidden {
-    max-height: 0;
-    max-width: 100%;
-  }
-  .sidebar-divider-line {
-    display: none;
-  }
-  .content-area {
-    padding: 20px 16px;
-  }
-}
-</style>

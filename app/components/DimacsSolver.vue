@@ -1,5 +1,4 @@
 <script setup>
-import { ref } from 'vue'
 import { useDimacsSolver } from '../composables/useDimacsSolver.js'
 import DimacsSolverNotes from './DimacsSolverNotes.vue'
 import { WASM_SOLVERS } from '../../shared/domain/solverTypes.js'
@@ -15,6 +14,7 @@ const selectedSolver = ref(WASM_SOLVERS[0].id)
 const solveDuration = ref(null)
 const errorMsg = ref('')
 const copied = ref(false)
+const fileInputRef = ref(null)
 
 const { isCalculating, progressMsg, solve, stop } = useDimacsSolver({
   onSuccess: ({ output, duration }) => {
@@ -32,6 +32,10 @@ function handleSolve() {
   solveDuration.value = null
 
   solve(dimacsInput.value.trim(), selectedSolver.value)
+}
+
+function triggerFileUpload() {
+  fileInputRef.value?.click()
 }
 
 function handleFileUpload(event) {
@@ -64,283 +68,132 @@ async function copyOutput() {
 </script>
 
 <template>
-  <div class="dimacs-solver">
-    <p class="solver-description">
+  <div class="flex flex-col gap-5">
+    <p class="text-sm text-toned leading-relaxed">
       Solve boolean satisfiability problems in standard DIMACS CNF format directly in your browser
       using WebAssembly SAT solvers.
     </p>
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="min-h-10 px-3.5 py-1.5 bg-muted/60 border-b border-default flex items-center justify-between gap-2"
+      >
+        <span class="font-mono text-xs font-bold text-toned">DIMACS CNF Input</span>
 
-    <div class="editor-box">
-      <div class="box-header">
-        <span>DIMACS CNF Input</span>
-        <div class="header-actions">
-          <label class="mini-btn file-label">
-            Load .cnf File
-            <input type="file" accept=".cnf,.dimacs,.txt" hidden @change="handleFileUpload" />
-          </label>
+        <div>
+          <input
+            ref="fileInputRef"
+            type="file"
+            accept=".cnf,.dimacs,.txt"
+            hidden
+            @change="handleFileUpload"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-upload"
+            label="Load .cnf File"
+            class="font-mono"
+            @click="triggerFileUpload"
+          />
         </div>
       </div>
 
       <textarea
         v-model="dimacsInput"
-        class="dimacs-textarea"
+        class="w-full min-h-56 p-3.5 font-mono text-sm leading-relaxed bg-default text-default resize-y border-none outline-none"
         placeholder="p cnf 3 2&#10;1 -2 0&#10;2 3 0"
         spellcheck="false"
       />
     </div>
-
-    <div class="run-bar">
-      <div class="solver-switch" role="group" aria-label="Select SAT solver">
-        <button
+    
+    <div class="flex flex-wrap items-center gap-3">
+      <UFieldGroup size="sm">
+        <UButton
           v-for="item in WASM_SOLVERS"
           :key="item.id"
-          type="button"
-          :class="['switch-option', { 'is-active': selectedSolver === item.id }]"
+          :color="selectedSolver === item.id ? 'primary' : 'neutral'"
+          :variant="selectedSolver === item.id ? 'solid' : 'outline'"
+          :label="item.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="selectedSolver = item.id"
-        >
-          {{ item.label }}
-        </button>
-      </div>
+        />
+      </UFieldGroup>
 
-      <button type="button" class="solve-btn" :disabled="isCalculating" @click="handleSolve">
-        {{ isCalculating ? 'Solving...' : 'Solve DIMACS' }}
-      </button>
+      <UButton
+        color="primary"
+        variant="solid"
+        size="sm"
+        icon="i-lucide-play"
+        :loading="isCalculating"
+        :disabled="isCalculating"
+        :label="isCalculating ? 'Solving...' : 'Solve DIMACS'"
+        @click="handleSolve"
+      />
 
-      <button v-if="isCalculating" type="button" class="stop-btn" @click="stop">Stop</button>
+      <UButton
+        v-if="isCalculating"
+        color="error"
+        variant="solid"
+        size="sm"
+        icon="i-lucide-square"
+        label="Stop"
+        @click="stop"
+      />
     </div>
-
-    <div v-if="isCalculating && progressMsg" class="progress-banner">
-      {{ progressMsg }}
-    </div>
-
-    <div v-if="errorMsg" class="error-banner">
-      {{ errorMsg }}
-    </div>
-
-    <div v-if="solverOutput" class="output-box">
-      <div class="box-header">
-        <div class="output-title-group">
-          <span>Standard Output</span>
-          <span v-if="solveDuration !== null" class="time-badge">{{ solveDuration }} ms</span>
+    
+    <UAlert
+      v-if="isCalculating && progressMsg"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs italic' }"
+      :description="progressMsg"
+    />
+    
+    <UAlert
+      v-if="errorMsg"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs whitespace-pre-wrap' }"
+      :description="errorMsg"
+    />
+    
+    <div v-if="solverOutput" class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="min-h-10 px-3.5 py-1.5 bg-muted/60 border-b border-default flex items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs font-bold text-toned">Standard Output</span>
+          <UBadge
+            v-if="solveDuration !== null"
+            color="primary"
+            variant="subtle"
+            size="xs"
+            :label="`${solveDuration} ms`"
+            class="font-mono"
+          />
         </div>
-        <button type="button" class="mini-btn" @click="copyOutput">
-          {{ copied ? 'Copied!' : 'Copy Output' }}
-        </button>
+
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+          :label="copied ? 'Copied!' : 'Copy Output'"
+          class="font-mono"
+          @click="copyOutput"
+        />
       </div>
 
-      <pre class="output-pre">{{ solverOutput }}</pre>
+      <pre
+        class="m-0 p-3.5 max-h-72 overflow-auto font-mono text-xs leading-relaxed text-default whitespace-pre-wrap break-all"
+        >{{ solverOutput }}</pre>
     </div>
+
     <DimacsSolverNotes />
   </div>
 </template>
-
-<style scoped>
-.dimacs-solver {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.solver-description {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--text-secondary);
-}
-
-.solver-description strong {
-  color: var(--text-main);
-}
-
-.editor-box,
-.output-box {
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-editor);
-  display: flex;
-  flex-direction: column;
-}
-
-.box-header {
-  min-height: 38px;
-  padding: 4px 12px;
-  background-color: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.header-actions,
-.output-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.time-badge {
-  padding: 2px 7px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent-primary);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-}
-
-.mini-btn {
-  padding: 4px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.mini-btn:hover {
-  border-color: var(--border-strong);
-  background-color: var(--bg-secondary);
-}
-
-.file-label {
-  display: inline-flex;
-  align-items: center;
-}
-
-.dimacs-textarea {
-  width: 100%;
-  min-height: 220px;
-  padding: 12px 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-
-.run-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.solve-btn {
-  padding: 8px 20px;
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-  background-color: var(--accent-primary);
-  border: none;
-  cursor: pointer;
-}
-
-.solve-btn:hover:not(:disabled) {
-  background-color: var(--accent-hover);
-}
-
-.solve-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.error-banner {
-  padding: 12px 14px;
-  font-family: var(--font-mono);
-  font-size: 0.83rem;
-  color: var(--status-error);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-}
-
-.output-pre {
-  margin: 0;
-  padding: 14px;
-  max-height: 280px;
-  overflow: auto;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.solver-switch {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 2px;
-  gap: 2px;
-  border: 1px solid var(--border-color);
-  background-color: #f1f5f9;
-}
-
-.switch-option {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.switch-option:hover:not(:disabled):not(.is-active) {
-  color: var(--text-main);
-  background-color: rgba(255, 255, 255, 0.6);
-}
-
-.switch-option.is-active {
-  background-color: #ffffff;
-  color: #1d4ed8;
-  border-color: #cbd5e1;
-  box-shadow: inset 0 -1px 0 #2563eb;
-}
-
-.switch-option:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.stop-btn {
-  padding: 8px 16px;
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-  background-color: var(--status-error);
-  border: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.stop-btn:hover {
-  background-color: var(--status-error-hover);
-}
-
-.progress-banner {
-  padding: 10px 14px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-style: italic;
-  color: var(--text-secondary);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-}
-</style>

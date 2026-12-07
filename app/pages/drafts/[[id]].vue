@@ -2,6 +2,13 @@
 import { DRAFT_CHUNKS } from '~/drafts/index.js'
 
 const route = useRoute()
+const sourceCode = usePlaygroundCode()
+const resetTrigger = usePlaygroundResetTrigger()
+
+function copyCodeToPlayground(code) {
+  sourceCode.value = code
+  resetTrigger.value++
+}
 
 const currentIndex = computed(() => {
   const id = route.params.id
@@ -12,14 +19,13 @@ const currentIndex = computed(() => {
 
 const currentDraft = computed(() => DRAFT_CHUNKS[currentIndex.value])
 
-const prevDraft = computed(() => {
+const surround = computed(() => {
   const prev = DRAFT_CHUNKS[currentIndex.value - 1]
-  return prev ? { path: `/drafts/${prev.id}`, title: prev.title } : null
-})
-
-const nextDraft = computed(() => {
   const next = DRAFT_CHUNKS[currentIndex.value + 1]
-  return next ? { path: `/drafts/${next.id}`, title: next.title } : null
+  return [
+    prev ? { path: `/drafts/${prev.id}`, title: prev.title } : null,
+    next ? { path: `/drafts/${next.id}`, title: next.title } : null
+  ]
 })
 
 useSeoMeta({
@@ -28,24 +34,28 @@ useSeoMeta({
 </script>
 
 <template>
-  <div v-if="currentDraft" class="chapter-container">
-    <div class="pager-top">
-      <ChapterPager :prev="prevDraft" :next="nextDraft" />
-    </div>
-
-    <header class="chapter-header">
-      <div class="chapter-meta">Section {{ currentIndex + 1 }} of {{ DRAFT_CHUNKS.length }}</div>
-      <h1 class="chapter-main-title">{{ currentDraft.title }}</h1>
-    </header>
+  <div v-if="currentDraft" class="max-w-3xl pb-16 space-y-6">
+    <UPageHeader
+      :title="currentDraft.title"
+      :ui="{
+        root: 'pt-0 pb-4',
+        headline: 'w-full',
+        title: 'text-2xl sm:text-3xl font-bold'
+      }"
+    >
+      <template #headline>
+        <div class="flex items-center justify-between gap-4 w-full">
+          <span>Section {{ currentIndex + 1 }} of {{ DRAFT_CHUNKS.length }}</span>
+          <CompactSurround :surround="surround" class="-mr-2" />
+        </div>
+      </template>
+    </UPageHeader>
 
     <ClientOnly>
       <component :is="currentDraft.component" @copy-code="copyCodeToPlayground" />
     </ClientOnly>
 
-    <div class="pager-bottom">
-      <ChapterPager :prev="prevDraft" :next="nextDraft" />
-    </div>
-
-    <div class="content-spacer" />
+    <USeparator />
+    <UContentSurround :surround="surround" />
   </div>
 </template>

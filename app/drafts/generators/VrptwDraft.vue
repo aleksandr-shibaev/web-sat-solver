@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import { useSvgCanvas } from '../useSvgCanvas.js'
 import { TRIP_COLORS, buildRouteArcs } from './cvrpCodec.js'
@@ -10,37 +9,37 @@ const emit = defineEmits(['copy-code'])
 const SVG_WIDTH = 560
 const SVG_HEIGHT = 330
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: 'Morning & Afternoon Windows (5 Clients, Cap 10 t)',
     capacity: '10',
     horizon: '120',
     depot: { id: 'D', x: 280, y: 165 },
-    clients: Array.of(
+    clients: [
       { id: 'C1', x: 145, y: 75, demand: 4, winStart: 10, winEnd: 30, service: 4 },
       { id: 'C2', x: 125, y: 240, demand: 3, winStart: 45, winEnd: 75, service: 4 },
       { id: 'C3', x: 265, y: 280, demand: 3, winStart: 20, winEnd: 45, service: 4 },
       { id: 'C4', x: 430, y: 90, demand: 5, winStart: 15, winEnd: 40, service: 5 },
       { id: 'C5', x: 425, y: 245, demand: 4, winStart: 50, winEnd: 85, service: 4 }
-    )
+    ]
   },
   {
     label: 'Strict Priority Slots (6 Clients, Cap 12 t)',
     capacity: '12',
     horizon: '150',
     depot: { id: 'D', x: 280, y: 165 },
-    clients: Array.of(
+    clients: [
       { id: 'C1', x: 115, y: 70, demand: 4, winStart: 15, winEnd: 35, service: 5 },
       { id: 'C2', x: 195, y: 55, demand: 4, winStart: 60, winEnd: 95, service: 5 },
       { id: 'C3', x: 110, y: 250, demand: 4, winStart: 35, winEnd: 65, service: 5 },
       { id: 'C4', x: 440, y: 65, demand: 5, winStart: 15, winEnd: 40, service: 5 },
       { id: 'C5', x: 470, y: 195, demand: 4, winStart: 45, winEnd: 75, service: 5 },
       { id: 'C6', x: 375, y: 275, demand: 3, winStart: 75, winEnd: 115, service: 5 }
-    )
+    ]
   }
-)
+]
 
-const initialPreset = PRESETS.at(0)
+const initialPreset = PRESETS[0]
 const capacityInput = ref(initialPreset.capacity)
 const horizonInput = ref(initialPreset.horizon)
 const depot = ref({ ...initialPreset.depot })
@@ -215,66 +214,86 @@ function handleSolveVrptw() {
 </script>
 
 <template>
-  <div class="vrptw-draft">
-    <p class="draft-description">
-      Vehicle Routing with <strong>Time Windows (VRPTW)</strong>: optimize multi-stop delivery
-      routes respecting both <strong>Truck Capacity</strong> and each client's acceptance window
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
+      Vehicle Routing with <strong class="text-highlighted">Time Windows (VRPTW)</strong>: optimize
+      multi-stop delivery routes respecting both
+      <strong class="text-highlighted">Truck Capacity</strong> and each client's acceptance window
       <code>[start..end]</code>.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="fleet-controls">
-          <label class="num-field">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 font-mono text-xs font-bold text-highlighted">
             <span>Truck Cap:</span>
-            <input
+            <UInput
               v-model="capacityInput"
               type="text"
               inputmode="numeric"
-              class="mini-input"
+              size="xs"
               :disabled="isCalculating"
+              class="w-14 font-mono"
               @input="markModified"
             />
           </label>
-          <label class="num-field">
+
+          <label class="flex items-center gap-1.5 font-mono text-xs font-bold text-highlighted">
             <span>Shift Horizon:</span>
-            <input
+            <UInput
               v-model="horizonInput"
               type="text"
               inputmode="numeric"
-              class="mini-input"
+              size="xs"
               :disabled="isCalculating"
+              class="w-16 font-mono"
               @input="markModified"
             />
           </label>
-          <span class="demand-pill">
-            <strong>{{ clients.length }}</strong> clients · Demand:
-            <strong>{{ totalDemand }}</strong>
+
+          <span class="font-mono text-xs text-toned">
+            <strong class="text-highlighted">{{ clients.length }}</strong> clients · Demand:
+            <strong class="text-highlighted">{{ totalDemand }}</strong>
           </span>
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolveVrptw">
-          Optimize VRPTW
-        </button>
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Optimize VRPTW"
+          @click="handleSolveVrptw"
+        />
       </div>
 
       <svg
@@ -311,7 +330,7 @@ function handleSolveVrptw() {
             :y1="depot.y"
             :x2="c.x"
             :y2="c.y"
-            class="spoke-line"
+            class="stroke-slate-200 stroke-[1.25] [stroke-dasharray:4_4]"
           />
         </g>
 
@@ -350,9 +369,13 @@ function handleSolveVrptw() {
             width="32"
             height="32"
             rx="4"
-            class="depot-rect"
+            class="fill-slate-800 stroke-slate-900 stroke-2"
           />
-          <text :x="depot.x" :y="depot.y + 4" class="depot-label">
+          <text
+            :x="depot.x"
+            :y="depot.y + 4"
+            class="font-mono text-xs font-extrabold fill-white [text-anchor:middle] pointer-events-none"
+          >
             {{ depot.id }}
           </text>
         </g>
@@ -365,69 +388,87 @@ function handleSolveVrptw() {
           @pointerdown.stop="startDrag({ type: 'client', index: idx })"
           @dblclick.stop="removeClient(idx)"
         >
-          <circle :cx="c.x" :cy="c.y" r="16" class="client-circle" />
-          <text :x="c.x" :y="c.y + 4" class="client-label">
+          <circle :cx="c.x" :cy="c.y" r="16" class="fill-white stroke-slate-800 stroke-2" />
+          <text
+            :x="c.x"
+            :y="c.y + 4"
+            class="font-mono text-[11px] font-bold fill-slate-900 [text-anchor:middle] pointer-events-none"
+          >
             {{ c.id }}
           </text>
-          <rect :x="c.x - 28" :y="c.y + 18" width="56" height="14" rx="3" class="win-tag-bg" />
-          <text :x="c.x" :y="c.y + 28" class="win-tag-text">
+          <rect
+            :x="c.x - 28"
+            :y="c.y + 18"
+            width="56"
+            height="14"
+            rx="3"
+            class="fill-slate-50 stroke-slate-400 stroke-1"
+          />
+          <text
+            :x="c.x"
+            :y="c.y + 28"
+            class="font-mono text-[8.5px] font-bold fill-slate-800 [text-anchor:middle] pointer-events-none"
+          >
             {{ c.demand }}t [{{ c.winStart }}..{{ c.winEnd }}]
           </text>
         </g>
       </svg>
-
       <!-- Compact Client Constraints Table -->
-      <div class="clients-table-wrap">
-        <table class="clients-table">
+      <div class="border-t border-default overflow-x-auto">
+        <table class="w-full border-collapse font-mono text-xs">
           <thead>
-            <tr>
-              <th>Client</th>
-              <th>Demand</th>
-              <th>Window Start</th>
-              <th>Window End</th>
-              <th>Unload Time</th>
+            <tr class="bg-muted/50 border-b border-default text-toned">
+              <th class="py-1.5 px-2.5 text-center font-bold">Client</th>
+              <th class="py-1.5 px-2.5 text-center font-bold">Demand</th>
+              <th class="py-1.5 px-2.5 text-center font-bold">Window Start</th>
+              <th class="py-1.5 px-2.5 text-center font-bold">Window End</th>
+              <th class="py-1.5 px-2.5 text-center font-bold">Unload Time</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="divide-y divide-default">
             <tr v-for="c in clients" :key="`row-${c.id}`">
-              <td class="col-id">{{ c.id }}</td>
-              <td>
-                <input
+              <td class="py-1.5 px-2.5 text-center font-bold text-highlighted">{{ c.id }}</td>
+              <td class="py-1.5 px-2.5 text-center">
+                <UInput
                   v-model.number="c.demand"
                   type="text"
                   inputmode="numeric"
-                  class="cell-input"
+                  size="xs"
                   :disabled="isCalculating"
+                  class="w-14 mx-auto font-mono"
                   @input="markModified"
                 />
               </td>
-              <td>
-                <input
+              <td class="py-1.5 px-2.5 text-center">
+                <UInput
                   v-model.number="c.winStart"
                   type="text"
                   inputmode="numeric"
-                  class="cell-input"
+                  size="xs"
                   :disabled="isCalculating"
+                  class="w-14 mx-auto font-mono"
                   @input="markModified"
                 />
               </td>
-              <td>
-                <input
+              <td class="py-1.5 px-2.5 text-center">
+                <UInput
                   v-model.number="c.winEnd"
                   type="text"
                   inputmode="numeric"
-                  class="cell-input"
+                  size="xs"
                   :disabled="isCalculating"
+                  class="w-14 mx-auto font-mono"
                   @input="markModified"
                 />
               </td>
-              <td>
-                <input
+              <td class="py-1.5 px-2.5 text-center">
+                <UInput
                   v-model.number="c.service"
                   type="text"
                   inputmode="numeric"
-                  class="cell-input"
+                  size="xs"
                   :disabled="isCalculating"
+                  class="w-14 mx-auto font-mono"
                   @input="markModified"
                 />
               </td>
@@ -436,300 +477,116 @@ function handleSolveVrptw() {
         </table>
       </div>
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Solving VRPTW routes and time schedules...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Solving VRPTW routes and time schedules...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solutionResult" :class="['result-card', { 'is-outdated': isOutdated }]">
-      <div class="result-header">
-        <div class="result-headline">
-          <span :class="['result-badge', { 'is-outdated': isOutdated }]">
-            {{ isOutdated ? 'OUTDATED' : 'OPTIMAL' }}
-          </span>
-          <span class="result-main">
-            Total Fleet Distance: <strong>{{ solutionResult.totalDistance }}</strong> ({{
-              solutionResult.tripsCount
-            }}
-            trips)
-          </span>
-        </div>
-
-        <span v-if="solveStats && !isOutdated" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <div class="trips-list">
-        <div
-          v-for="(trip, idx) in solutionResult.trips"
-          :key="trip.tripNumber"
-          class="trip-row"
-          :style="{ borderLeftColor: getTripColor(idx) }"
-        >
-          <div class="trip-top">
-            <span class="trip-badge" :style="{ color: getTripColor(idx) }">
-              Trip #{{ trip.tripNumber }}
-            </span>
-            <span class="trip-metrics">
-              Load: <strong>{{ trip.load }} / {{ trip.capacity }}</strong> · Dist:
-              <strong>{{ trip.distance }}</strong> · Return at:
-              <strong>t={{ trip.depotReturnTime }}</strong>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <UAlert
+      v-if="solutionResult"
+      :color="isOutdated ? 'warning' : 'primary'"
+      variant="subtle"
+      :ui="{ description: 'space-y-2' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge
+              :color="isOutdated ? 'warning' : 'primary'"
+              variant="solid"
+              size="xs"
+              :label="isOutdated ? 'OUTDATED' : 'OPTIMAL'"
+            />
+            <span class="text-highlighted">
+              Total Fleet Distance: <strong>{{ solutionResult.totalDistance }}</strong> ({{
+                solutionResult.tripsCount
+              }}
+              trips)
             </span>
           </div>
 
-          <div class="timeline-chips">
-            <span class="t-chip is-depot">D (t=0)</span>
-            <template v-for="stop in trip.timeline" :key="stop.id">
-              <span class="t-arrow">→</span>
-              <span class="t-chip">
-                <strong>{{ stop.id }}</strong>
-                [{{ stop.winStart }}..{{ stop.winEnd }}] · start
-                <strong>t={{ stop.serviceStart }}</strong>
-                <span v-if="stop.waitTime > 0" class="wait-note">(wait {{ stop.waitTime }})</span>
+          <UBadge
+            v-if="solveStats && !isOutdated"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
+        </div>
+      </template>
+
+      <template #description>
+        <div class="flex flex-col gap-2">
+          <div
+            v-for="(trip, idx) in solutionResult.trips"
+            :key="trip.tripNumber"
+            class="flex flex-col gap-1.5 p-2.5 bg-default border border-slate-300 border-l-4 rounded"
+            :style="{ borderLeftColor: getTripColor(idx) }"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <span class="font-bold" :style="{ color: getTripColor(idx) }">
+                Trip #{{ trip.tripNumber }}
               </span>
-            </template>
-            <span class="t-arrow">→</span>
-            <span class="t-chip is-depot">D (t={{ trip.depotReturnTime }})</span>
+              <span class="text-toned">
+                Load: <strong>{{ trip.load }} / {{ trip.capacity }}</strong> · Dist:
+                <strong>{{ trip.distance }}</strong> · Return at:
+                <strong>t={{ trip.depotReturnTime }}</strong>
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+              <span
+                class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 font-bold text-highlighted rounded"
+              >
+                D (t=0)
+              </span>
+              <template v-for="routeStop in trip.timeline" :key="routeStop.id">
+                <span class="text-muted">→</span>
+                <span
+                  class="px-1.5 py-0.5 bg-slate-50 border border-slate-300 text-highlighted rounded"
+                >
+                  <strong>{{ routeStop.id }}</strong>
+                  [{{ routeStop.winStart }}..{{ routeStop.winEnd }}] · start
+                  <strong>t={{ routeStop.serviceStart }}</strong>
+                  <span v-if="routeStop.waitTime > 0" class="text-amber-700 font-semibold">
+                    (wait {{ routeStop.waitTime }})
+                  </span>
+                </span>
+              </template>
+              <span class="text-muted">→</span>
+              <span
+                class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 font-bold text-highlighted rounded"
+              >
+                D (t={{ trip.depotReturnTime }})
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </UAlert>
   </div>
 </template>
-
-<style scoped>
-.vrptw-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.fleet-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.num-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.mini-input {
-  width: 48px;
-  padding: 4px 6px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.mini-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.demand-pill {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.spoke-line {
-  stroke: #e2e8f0;
-  stroke-width: 1.25;
-  stroke-dasharray: 4 4;
-}
-
-.depot-rect {
-  fill: #1e293b;
-  stroke: #0f172a;
-  stroke-width: 2;
-}
-
-.depot-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 800;
-  fill: #ffffff;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.client-circle {
-  fill: #ffffff;
-  stroke: #1e293b;
-  stroke-width: 2;
-}
-
-.client-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  fill: #0f172a;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.win-tag-bg {
-  fill: #f8fafc;
-  stroke: #94a3b8;
-  stroke-width: 1;
-}
-
-.win-tag-text {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  fill: #1e293b;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.clients-table-wrap {
-  border-top: 1px solid var(--border-color);
-  overflow-x: auto;
-}
-
-.clients-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-.clients-table th,
-.clients-table td {
-  padding: 5px 10px;
-  border-bottom: 1px solid var(--border-color);
-  text-align: center;
-}
-
-.clients-table th {
-  background-color: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-weight: 700;
-}
-
-.clients-table tr:last-child td {
-  border-bottom: none;
-}
-
-.col-id {
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.cell-input {
-  width: 48px;
-  padding: 2px 4px;
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-align: center;
-  color: var(--text-main);
-  outline: none;
-}
-
-.cell-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.result-card.is-outdated {
-  background-color: #fffbeb;
-  border-color: #fde68a;
-  border-left-color: #f59e0b;
-}
-
-.result-badge.is-outdated {
-  color: #92400e;
-  background-color: #fef3c7;
-  border-color: #fcd34d;
-}
-
-.trips-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.trip-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-  border-left-width: 4px;
-}
-
-.trip-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-.trip-badge {
-  font-weight: 700;
-}
-
-.trip-metrics {
-  color: var(--text-secondary);
-}
-
-.timeline-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-}
-
-.t-chip {
-  padding: 2px 6px;
-  background-color: #f8fafc;
-  border: 1px solid #cbd5e1;
-  color: var(--text-main);
-}
-
-.t-chip.is-depot {
-  background-color: #f1f5f9;
-  font-weight: 700;
-}
-
-.t-arrow {
-  color: var(--text-muted);
-}
-
-.wait-note {
-  color: #b45309;
-  font-weight: 600;
-}
-</style>

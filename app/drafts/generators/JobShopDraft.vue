@@ -1,20 +1,19 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import { parseJobShopText, generateJobShopCode, decodeJobShopSolution } from './jobShopCodec.js'
 
 const emit = defineEmits(['copy-code'])
 
-const JOB_COLORS = Array.of(
+const JOB_COLORS = [
   { bg: '#dbeafe', border: '#2563eb', text: '#1e3a8a' },
   { bg: '#dcfce7', border: '#16a34a', text: '#14532d' },
   { bg: '#fef3c7', border: '#d97706', text: '#78350f' },
   { bg: '#f3e8ff', border: '#9333ea', text: '#581c87' },
   { bg: '#ffe4e6', border: '#e11d48', text: '#881337' },
   { bg: '#e0f2fe', border: '#0284c7', text: '#0c4a6e' }
-)
+]
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: '3 Jobs × 3 Machines (Classic Example, optimal = 12)',
     scheduleText: [
@@ -51,13 +50,13 @@ const PRESETS = Array.of(
       'Job6: (M5 5) (M4 6) (M3 4) (M1 5) (M0 6) (M2 4)'
     ].join('\n')
   }
-)
+]
 
-const scheduleInput = ref(PRESETS.at(0).scheduleText)
+const scheduleInput = ref(PRESETS[0].scheduleText)
 const validationError = ref('')
 
-let lastJobsSnapshot = Array.of()
-let lastMachinesSnapshot = Array.of()
+let lastJobsSnapshot = []
+let lastMachinesSnapshot = []
 
 const parsedPreview = computed(() => parseJobShopText(scheduleInput.value))
 
@@ -82,7 +81,7 @@ const {
 })
 
 const timeTicks = computed(() => {
-  if (!solutionResult.value) return Array.of()
+  if (!solutionResult.value) return []
   const maxT = solutionResult.value.makespan
   return Array.from({ length: maxT + 1 }, (_, i) => i)
 })
@@ -118,243 +117,189 @@ function handleSolveJobShop() {
 </script>
 
 <template>
-  <div class="jobshop-draft">
-    <p class="draft-description">
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
       Schedule sequences of operations across shared machines to minimize total completion time
-      (<strong>Makespan</strong>). Format per line: <code>jobName: (machine duration) ...</code>
+      (<strong class="text-highlighted">Makespan</strong>). Format per line:
+      <code>jobName: (machine duration) ...</code>
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="header-stats">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-toned">
           <span
-            ><strong>{{ parsedPreview.jobs.length }}</strong> jobs</span
+            ><strong class="text-highlighted">{{ parsedPreview.jobs.length }}</strong> jobs</span
           >
-          <span class="sep">·</span>
+          <span class="text-muted">·</span>
           <span
-            ><strong>{{ parsedPreview.machines.length }}</strong> machines</span
+            ><strong class="text-highlighted">{{ parsedPreview.machines.length }}</strong>
+            machines</span
           >
-          <span class="sep">·</span>
+          <span class="text-muted">·</span>
           <span
-            ><strong>{{ totalOperationsCount }}</strong> operations</span
+            ><strong class="text-highlighted">{{ totalOperationsCount }}</strong> operations</span
           >
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolveJobShop">
-          Optimize Schedule
-        </button>
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Optimize Schedule"
+          @click="handleSolveJobShop"
+        />
       </div>
 
       <textarea
         v-model="scheduleInput"
-        class="schedule-textarea"
+        class="w-full p-3.5 font-mono text-sm leading-relaxed text-default bg-default resize-y border-none outline-none"
         rows="5"
         placeholder="j0: (m0 4) (m1 2) (m2 2)&#10;j1: (m0 2) (m2 1) (m1 5)"
         :disabled="isCalculating"
         spellcheck="false"
       />
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Searching for minimum makespan schedule...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Searching for minimum makespan schedule...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solutionResult" class="result-card">
-      <div class="result-header">
-        <div class="result-headline">
-          <span class="result-badge">OPTIMAL</span>
-          <span class="result-main">
-            Min Makespan: <strong>{{ solutionResult.makespan }}</strong> time units
-          </span>
-        </div>
-
-        <span v-if="solveStats" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <!-- Gantt Chart -->
-      <div class="gantt-wrapper">
-        <div class="gantt-axis-row">
-          <div class="gantt-machine-col">Machine</div>
-          <div class="gantt-timeline-axis">
-            <span
-              v-for="t in timeTicks"
-              :key="t"
-              class="tick-mark"
-              :style="{ left: `${(t / solutionResult.makespan) * 100}%` }"
-            >
-              {{ t }}
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <UAlert
+      v-if="solutionResult"
+      color="primary"
+      variant="subtle"
+      :ui="{ description: 'space-y-3' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge color="primary" variant="solid" size="xs" label="OPTIMAL" />
+            <span class="text-highlighted">
+              Min Makespan: <strong>{{ solutionResult.makespan }}</strong> time units
             </span>
           </div>
+
+          <UBadge
+            v-if="solveStats"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
         </div>
+      </template>
 
-        <div v-for="mRow in solutionResult.machines" :key="mRow.name" class="gantt-row">
-          <div class="gantt-machine-col is-name">{{ mRow.name }}</div>
-          <div class="gantt-track">
-            <div
-              v-for="t in timeTicks"
-              :key="`grid-${t}`"
-              class="grid-line"
-              :style="{ left: `${(t / solutionResult.makespan) * 100}%` }"
-            />
+      <template #description>
+        <!-- Gantt Chart -->
+        <div
+          class="flex flex-col gap-2 py-3 px-3.5 pr-4.5 bg-default border border-slate-300 rounded overflow-x-auto"
+        >
+          <div class="flex items-center gap-2.5 min-w-[440px]">
+            <div class="w-18 shrink-0 font-mono text-xs font-bold text-muted">Machine</div>
+            <div class="relative flex-1 h-4.5">
+              <span
+                v-for="t in timeTicks"
+                :key="t"
+                class="absolute -translate-x-1/2 font-mono text-[11px] text-muted"
+                :style="{ left: `${(t / solutionResult.makespan) * 100}%` }"
+              >
+                {{ t }}
+              </span>
+            </div>
+          </div>
 
-            <div
-              v-for="task in mRow.tasks"
-              :key="task.id"
-              class="gantt-bar"
-              :title="`${task.jobName} (step ${task.stepNumber}): ${task.start} → ${task.end}`"
-              :style="{
-                left: `${(task.start / solutionResult.makespan) * 100}%`,
-                width: `${(task.duration / solutionResult.makespan) * 100}%`,
-                backgroundColor: getJobColor(task.jobIndex).bg,
-                borderColor: getJobColor(task.jobIndex).border,
-                color: getJobColor(task.jobIndex).text
-              }"
-            >
-              <span class="bar-label">{{ task.jobName }}</span>
-              <span class="bar-time">[{{ task.start }}..{{ task.end }}]</span>
+          <div
+            v-for="mRow in solutionResult.machines"
+            :key="mRow.name"
+            class="flex items-center gap-2.5 min-w-[440px]"
+          >
+            <div class="w-18 shrink-0 font-mono text-xs font-bold text-highlighted">
+              {{ mRow.name }}
+            </div>
+            <div class="relative flex-1 h-9 bg-slate-50 border border-slate-200">
+              <div
+                v-for="t in timeTicks"
+                :key="`grid-${t}`"
+                class="absolute inset-y-0 w-px bg-slate-200 pointer-events-none"
+                :style="{ left: `${(t / solutionResult.makespan) * 100}%` }"
+              />
+
+              <div
+                v-for="task in mRow.tasks"
+                :key="task.id"
+                class="absolute inset-y-0.5 border-[1.5px] flex flex-col items-center justify-center leading-tight px-1 overflow-hidden font-mono text-[11px] font-bold whitespace-nowrap"
+                :title="`${task.jobName} (step ${task.stepNumber}): ${task.start} → ${task.end}`"
+                :style="{
+                  left: `${(task.start / solutionResult.makespan) * 100}%`,
+                  width: `${(task.duration / solutionResult.makespan) * 100}%`,
+                  backgroundColor: getJobColor(task.jobIndex).bg,
+                  borderColor: getJobColor(task.jobIndex).border,
+                  color: getJobColor(task.jobIndex).text
+                }"
+              >
+                <span>{{ task.jobName }}</span>
+                <span class="font-medium text-[10px] opacity-85"
+                  >[{{ task.start }}..{{ task.end }}]</span
+                >
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </UAlert>
   </div>
 </template>
-<style scoped>
-.jobshop-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.schedule-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-
-.gantt-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 18px 12px 14px;
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-  overflow-x: auto;
-}
-
-.gantt-axis-row,
-.gantt-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 440px;
-}
-
-.gantt-machine-col {
-  width: 72px;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.gantt-machine-col.is-name {
-  color: var(--text-main);
-  font-size: 0.8rem;
-}
-
-.gantt-timeline-axis {
-  position: relative;
-  flex: 1;
-  height: 18px;
-}
-
-.tick-mark {
-  position: absolute;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-.gantt-track {
-  position: relative;
-  flex: 1;
-  height: 36px;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.grid-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: #e2e8f0;
-  pointer-events: none;
-}
-
-.gantt-bar {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  border: 1.5px solid;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-  padding: 0 3px;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.bar-time {
-  font-weight: 500;
-  font-size: 0.62rem;
-  opacity: 0.85;
-}
-</style>

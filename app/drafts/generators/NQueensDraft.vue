@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import { generateNQueensCode, decodeNQueensSolution } from './nQueensCodec.js'
 
@@ -7,7 +6,7 @@ const emit = defineEmits(['copy-code'])
 
 const MIN_BOARD_SIZE = 4
 const MAX_BOARD_SIZE = 20
-const PRESET_SIZES = Array.of(4, 8, 12, 16, 20)
+const PRESET_SIZES = [4, 8, 12, 16, 20]
 
 const boardSize = ref(8)
 const pinnedSet = ref(new Set())
@@ -40,7 +39,7 @@ const solvedQueensSet = computed(() => {
 
 const boardCells = computed(() => {
   const n = boardSize.value
-  const list = Array.of()
+  const list = []
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const key = `${r},${c}`
@@ -123,7 +122,7 @@ function handleSolveQueens() {
 
   const pinnedList = Array.from(pinnedSet.value).map((key) => {
     const parts = key.split(',')
-    return { r: Number(parts.at(0)), c: Number(parts.at(1)) }
+    return { r: Number(parts[0]), c: Number(parts[1]) }
   })
 
   runGeneratedCode(generateNQueensCode(n, pinnedList))
@@ -131,64 +130,84 @@ function handleSolveQueens() {
 </script>
 
 <template>
-  <div class="nqueens-draft">
-    <p class="draft-description">
-      Place <strong>N queens</strong> on an <strong>N×N</strong> chessboard (4 to 20) so that no two
-      queens attack each other. Click any square to pin/unpin a queen before solving.
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
+      Place <strong class="text-highlighted">N queens</strong> on an
+      <strong class="text-highlighted">N×N</strong> chessboard (4 to 20) so that no two queens
+      attack each other. Click any square to pin/unpin a queen before solving.
     </p>
 
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="controls-left">
-          <label class="size-field">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2.5 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="flex items-center gap-2 font-mono text-xs font-bold text-highlighted">
             <span>Board Size (N):</span>
-            <input
-              :value="boardSize"
+            <UInput
+              :model-value="boardSize"
               type="text"
               inputmode="numeric"
-              class="size-input"
+              size="xs"
               :disabled="isCalculating"
+              class="w-14 font-mono"
               @change="handleSizeInput"
             />
           </label>
 
-          <div class="size-pills">
-            <button
+          <UFieldGroup size="xs">
+            <UButton
               v-for="sz in PRESET_SIZES"
               :key="sz"
-              type="button"
-              :class="['size-pill-btn', { 'is-active': boardSize === sz }]"
+              :color="boardSize === sz ? 'primary' : 'neutral'"
+              :variant="boardSize === sz ? 'solid' : 'outline'"
+              :label="`${sz}×${sz}`"
               :disabled="isCalculating"
+              class="font-mono"
               @click="setBoardSize(sz)"
-            >
-              {{ sz }}×{{ sz }}
-            </button>
-          </div>
+            />
+          </UFieldGroup>
         </div>
 
-        <div class="controls-right">
-          <button
+        <div class="flex flex-wrap items-center gap-2">
+          <UButton
             v-if="pinnedSet.size > 0"
-            type="button"
-            class="secondary-btn"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            icon="i-lucide-pin-off"
+            :label="`Clear Pins (${pinnedSet.size})`"
             :disabled="isCalculating"
+            class="font-mono"
             @click="clearPins"
-          >
-            Clear Pins ({{ pinnedSet.size }})
-          </button>
+          />
 
-          <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-            Stop Solving
-          </button>
-          <button v-else type="button" class="solve-btn" @click="handleSolveQueens">
-            Solve {{ boardSize }}-Queens
-          </button>
+          <UButton
+            v-if="isCalculating"
+            color="error"
+            variant="solid"
+            size="sm"
+            icon="i-lucide-square"
+            label="Stop Solving"
+            @click="stop"
+          />
+          <UButton
+            v-else
+            color="primary"
+            variant="solid"
+            size="sm"
+            icon="i-lucide-play"
+            :label="`Solve ${boardSize}-Queens`"
+            @click="handleSolveQueens"
+          />
         </div>
       </div>
 
-      <div class="board-stage">
+      
+      <div class="flex flex-col items-center gap-3 p-4 sm:p-5 bg-default">
         <div
-          class="chess-board"
+          class="grid w-full border-2 border-slate-800 select-none"
           :style="{
             gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
             maxWidth: `${Math.min(500, boardSize * 44)}px`
@@ -201,13 +220,17 @@ function handleSolveQueens() {
             :key="cell.key"
             type="button"
             :class="[
-              'chess-cell',
-              cell.isDark ? 'is-dark' : 'is-light',
-              {
-                'is-pinned': cell.isPinned,
-                'is-solved': cell.isSolvedQueen && !cell.isPinned,
-                'is-outdated': isOutdated && cell.isSolvedQueen && !cell.isPinned
-              }
+              'aspect-square p-0 border-none flex items-center justify-center text-[clamp(0.9rem,2.4vw,1.55rem)] leading-none cursor-pointer outline-none hover:ring-2 hover:ring-inset hover:ring-blue-500',
+              cell.isPinned
+                ? 'bg-amber-100 ring-2 ring-inset ring-amber-600 text-amber-700'
+                : cell.isDark
+                  ? 'bg-slate-300'
+                  : 'bg-slate-50',
+              cell.isSolvedQueen && !cell.isPinned
+                ? isOutdated
+                  ? 'text-slate-500 opacity-65'
+                  : 'text-blue-700'
+                : ''
             ]"
             :title="`Row ${cell.r + 1}, Col ${cell.c + 1}`"
             @click="toggleCellPin(cell.r, cell.c)"
@@ -216,245 +239,85 @@ function handleSolveQueens() {
           </button>
         </div>
 
-        <div class="board-legend">
-          <span class="legend-item"> <span class="legend-dot is-pinned" /> Pinned by you </span>
-          <span class="legend-item">
-            <span class="legend-dot is-solved" /> Found by SAT solver
+        <div class="flex flex-wrap items-center gap-4 font-mono text-xs text-toned">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 inline-block bg-amber-100 border border-amber-600" />
+            Pinned by you
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 inline-block bg-blue-100 border border-blue-600" />
+            Found by SAT solver
           </span>
         </div>
       </div>
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || `Compiling ${boardSize}-Queens constraints to 3-CNF...`"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || `Compiling ${boardSize}-Queens constraints to 3-CNF...` }}
-    </div>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <UAlert
+      v-if="solutionResult"
+      :color="isOutdated ? 'warning' : 'primary'"
+      variant="subtle"
+      :ui="{ description: 'space-y-2' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge
+              :color="isOutdated ? 'warning' : 'primary'"
+              variant="solid"
+              size="xs"
+              :label="isOutdated ? 'OUTDATED' : 'SAT'"
+            />
+            <span class="text-highlighted">
+              Valid <strong>{{ solutionResult.size }}-Queens</strong> placement found
+            </span>
+          </div>
 
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solutionResult" :class="['result-card', { 'is-outdated': isOutdated }]">
-      <div class="result-header">
-        <div class="result-headline">
-          <span :class="['result-badge', { 'is-outdated': isOutdated }]">
-            {{ isOutdated ? 'OUTDATED' : 'SAT' }}
-          </span>
-          <span class="result-main">
-            Valid <strong>{{ solutionResult.size }}-Queens</strong> placement found
-          </span>
+          <UBadge
+            v-if="solveStats && !isOutdated"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
         </div>
+      </template>
 
-        <span v-if="solveStats && !isOutdated" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <div class="coords-line">
-        <strong>Coordinates (row, col):</strong>
-        <code>
-          {{ solutionResult.queens.map((q) => `(${q.r + 1}, ${q.c + 1})`).join(' · ') }}
-        </code>
-      </div>
-    </div>
+      <template #description>
+        <div class="font-mono text-xs text-toned leading-relaxed">
+          <strong>Coordinates (row, col):</strong>
+          <code>
+            {{ solutionResult.queens.map((q) => `(${q.r + 1}, ${q.c + 1})`).join(' · ') }}
+          </code>
+        </div>
+      </template>
+    </UAlert>
   </div>
 </template>
-
-<style scoped>
-.nqueens-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.controls-left,
-.controls-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.size-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.size-input {
-  width: 54px;
-  padding: 4px 7px;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.size-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.size-pills {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.size-pill-btn {
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.size-pill-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  color: var(--text-main);
-}
-
-.size-pill-btn.is-active {
-  color: #1d4ed8;
-  background-color: #dbeafe;
-  border-color: #93c5fd;
-}
-
-.secondary-btn {
-  padding: 6px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-
-.secondary-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background-color: var(--bg-tertiary);
-}
-
-.board-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 14px;
-  background-color: #ffffff;
-}
-
-.chess-board {
-  display: grid;
-  width: 100%;
-  border: 2px solid #1e293b;
-  user-select: none;
-}
-
-.chess-cell {
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(0.9rem, 2.4vw, 1.55rem);
-  line-height: 1;
-  cursor: pointer;
-  outline: none;
-}
-
-.chess-cell.is-light {
-  background-color: #f8fafc;
-}
-
-.chess-cell.is-dark {
-  background-color: #cbd5e1;
-}
-
-.chess-cell:hover {
-  box-shadow: inset 0 0 0 2px #3b82f6;
-}
-
-.chess-cell.is-pinned {
-  background-color: #fef3c7;
-  box-shadow: inset 0 0 0 2px #d97706;
-  color: #b45309;
-}
-
-.chess-cell.is-solved {
-  color: #1d4ed8;
-}
-
-.chess-cell.is-outdated {
-  color: #64748b;
-  opacity: 0.65;
-}
-
-.board-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-}
-
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  display: inline-block;
-  border: 1px solid #94a3b8;
-}
-
-.legend-dot.is-pinned {
-  background-color: #fef3c7;
-  border-color: #d97706;
-}
-
-.legend-dot.is-solved {
-  background-color: #dbeafe;
-  border-color: #2563eb;
-}
-
-.result-card.is-outdated {
-  background-color: #fffbeb;
-  border-color: #fde68a;
-  border-left-color: #f59e0b;
-}
-
-.result-badge.is-outdated {
-  color: #92400e;
-  background-color: #fef3c7;
-  border-color: #fcd34d;
-}
-
-.coords-line {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-</style>

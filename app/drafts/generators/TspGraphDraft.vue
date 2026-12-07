@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import { useSvgCanvas } from '../useSvgCanvas.js'
 import TspResultCard from './TspResultCard.vue'
@@ -11,36 +10,36 @@ const SVG_WIDTH = 560
 const SVG_HEIGHT = 320
 const NODE_RADIUS = 17
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: '5 Cities (Pentagon)',
-    nodes: Array.of(
+    nodes: [
       { id: 'v1', x: 280, y: 48 },
       { id: 'v2', x: 455, y: 145 },
       { id: 'v3', x: 390, y: 272 },
       { id: 'v4', x: 170, y: 272 },
       { id: 'v5', x: 105, y: 145 }
-    )
+    ]
   },
   {
     label: '6 Cities (Clustered)',
-    nodes: Array.of(
+    nodes: [
       { id: 'v1', x: 110, y: 80 },
       { id: 'v2', x: 190, y: 65 },
       { id: 'v3', x: 145, y: 235 },
       { id: 'v4', x: 410, y: 75 },
       { id: 'v5', x: 465, y: 195 },
       { id: 'v6', x: 365, y: 255 }
-    )
+    ]
   }
-)
+]
 
-const initialPreset = PRESETS.at(0)
+const initialPreset = PRESETS[0]
 const nodes = ref(initialPreset.nodes.map((n) => ({ ...n })))
 const validationError = ref('')
 
 let nextNodeCounter = initialPreset.nodes.length + 1
-let lastVerticesSnapshot = Array.of()
+let lastVerticesSnapshot = []
 let lastWeightsSnapshot = {}
 
 const {
@@ -93,7 +92,7 @@ const {
 })
 
 const allEdges = computed(() => {
-  const list = Array.of()
+  const list = []
   const arr = nodes.value
   for (let i = 0; i < arr.length; i++) {
     for (let j = i + 1; j < arr.length; j++) {
@@ -117,14 +116,14 @@ const allEdges = computed(() => {
 })
 
 const tourSegments = computed(() => {
-  if (!solutionResult.value) return Array.of()
+  if (!solutionResult.value) return []
   const nodeMap = Object.fromEntries(nodes.value.map((n) => [n.id, n]))
-  const segs = Array.of()
+  const segs = []
 
   for (const step of solutionResult.value.steps) {
     const a = nodeMap[step.from]
     const b = nodeMap[step.to]
-    if (!a || !b) return Array.of()
+    if (!a || !b) return []
 
     const dx = b.x - a.x
     const dy = b.y - a.y
@@ -192,7 +191,7 @@ function handleSolveGraph() {
     return
   }
 
-  const directedArcs = Array.of()
+  const directedArcs = []
   for (const edge of allEdges.value) {
     const w = BigInt(edge.weight)
     directedArcs.push({ u: edge.u, v: edge.v, weight: w })
@@ -211,52 +210,63 @@ function handleSolveGraph() {
 </script>
 
 <template>
-  <div class="tsp-graph-draft">
-    <p class="draft-description">
-      <strong>Click</strong> empty space to add a city, <strong>drag</strong> cities to move them
-      (edge weights update automatically), or <strong>double-click</strong> a city to remove it.
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
+      <strong class="text-highlighted">Click</strong> empty space to add a city,
+      <strong class="text-highlighted">drag</strong> cities to move them (edge weights update
+      automatically), or <strong class="text-highlighted">double-click</strong> a city to remove it.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="header-stats">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-2 font-mono text-xs text-toned">
           <span
-            ><strong>{{ nodes.length }}</strong> cities</span
+            ><strong class="text-highlighted">{{ nodes.length }}</strong> cities</span
           >
-          <span class="sep">·</span>
+          <span class="text-muted">·</span>
           <span
-            ><strong>{{ allEdges.length }}</strong> undirected edges</span
+            ><strong class="text-highlighted">{{ allEdges.length }}</strong> undirected edges</span
           >
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
           v-else
-          type="button"
-          class="solve-btn"
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Find Shortest Tour"
           :disabled="nodes.length < 3"
           @click="handleSolveGraph"
-        >
-          Find Shortest Tour
-        </button>
+        />
       </div>
 
       <svg
@@ -283,17 +293,27 @@ function handleSolveGraph() {
         </defs>
 
         <!-- All background edges -->
-        <g v-if="!solutionResult" class="edges-layer">
+        <g v-if="!solutionResult">
           <template v-for="edge in allEdges" :key="`${edge.u}-${edge.v}`">
-            <line :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" class="bg-edge" />
-            <text :x="edge.mx" :y="edge.my - 3" class="edge-label">
+            <line
+              :x1="edge.x1"
+              :y1="edge.y1"
+              :x2="edge.x2"
+              :y2="edge.y2"
+              class="stroke-slate-300 stroke-[1.25]"
+            />
+            <text
+              :x="edge.mx"
+              :y="edge.my - 3"
+              class="font-mono text-[10px] fill-slate-500 [text-anchor:middle] pointer-events-none"
+            >
               {{ edge.weight }}
             </text>
           </template>
         </g>
 
         <!-- Faint edges + highlighted tour -->
-        <g v-else class="solution-layer">
+        <g v-else>
           <line
             v-for="edge in allEdges"
             :key="`faint-${edge.u}-${edge.v}`"
@@ -301,7 +321,7 @@ function handleSolveGraph() {
             :y1="edge.y1"
             :x2="edge.x2"
             :y2="edge.y2"
-            class="faint-edge"
+            class="stroke-slate-200 stroke-1 [stroke-dasharray:3_3]"
           />
 
           <template v-for="seg in tourSegments" :key="seg.key">
@@ -310,7 +330,11 @@ function handleSolveGraph() {
               :y1="seg.y1"
               :x2="seg.x2"
               :y2="seg.y2"
-              :class="['tour-edge', { 'is-outdated': isOutdated }]"
+              :class="
+                isOutdated
+                  ? 'stroke-amber-600 stroke-[2.5] [stroke-dasharray:5_3]'
+                  : 'stroke-blue-600 stroke-[2.5]'
+              "
               marker-end="url(#tsp-arrow)"
             />
             <rect
@@ -319,12 +343,19 @@ function handleSolveGraph() {
               width="24"
               height="16"
               rx="3"
-              :class="['tour-weight-bg', { 'is-outdated': isOutdated }]"
+              :class="
+                isOutdated
+                  ? 'fill-amber-50 stroke-amber-300 stroke-1'
+                  : 'fill-blue-50 stroke-blue-300 stroke-1'
+              "
             />
             <text
               :x="seg.mx"
               :y="seg.my + 3"
-              :class="['tour-weight-text', { 'is-outdated': isOutdated }]"
+              :class="[
+                'font-mono text-[10px] font-bold [text-anchor:middle] pointer-events-none',
+                isOutdated ? 'fill-amber-800' : 'fill-blue-700'
+              ]"
             >
               {{ seg.weight }}
             </text>
@@ -343,26 +374,49 @@ function handleSolveGraph() {
             :cx="node.x"
             :cy="node.y"
             :r="NODE_RADIUS"
-            :class="['city-circle', { 'is-start': idx === 0 }]"
+            :class="
+              idx === 0
+                ? 'fill-blue-100 stroke-blue-600 stroke-[2.5]'
+                : 'fill-white stroke-slate-800 stroke-2'
+            "
           />
-          <text :x="node.x" :y="node.y + 4" class="city-label">
+          <text
+            :x="node.x"
+            :y="node.y + 4"
+            class="font-mono text-[11px] font-bold fill-slate-900 [text-anchor:middle] pointer-events-none"
+          >
             {{ node.id }}
           </text>
         </g>
       </svg>
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Running binary search over Hamiltonian cycles...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Running binary search over Hamiltonian cycles...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
 
     <TspResultCard
       v-if="solutionResult"
@@ -375,85 +429,3 @@ function handleSolveGraph() {
     />
   </div>
 </template>
-
-<style scoped>
-.tsp-graph-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.bg-edge {
-  stroke: #cbd5e1;
-  stroke-width: 1.25;
-}
-
-.faint-edge {
-  stroke: #e2e8f0;
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.edge-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  fill: #64748b;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.tour-edge {
-  stroke: #2563eb;
-  stroke-width: 2.5;
-}
-
-.tour-edge.is-outdated {
-  stroke: #d97706;
-  stroke-dasharray: 5 3;
-}
-
-.tour-weight-bg {
-  fill: #eff6ff;
-  stroke: #93c5fd;
-  stroke-width: 1;
-}
-
-.tour-weight-bg.is-outdated {
-  fill: #fffbeb;
-  stroke: #fcd34d;
-}
-
-.tour-weight-text {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  fill: #1d4ed8;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.tour-weight-text.is-outdated {
-  fill: #92400e;
-}
-
-.city-circle {
-  fill: #ffffff;
-  stroke: #1e293b;
-  stroke-width: 2;
-}
-
-.city-circle.is-start {
-  fill: #dbeafe;
-  stroke: #2563eb;
-  stroke-width: 2.5;
-}
-
-.city-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  fill: #0f172a;
-  text-anchor: middle;
-  pointer-events: none;
-}
-</style>

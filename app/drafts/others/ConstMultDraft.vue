@@ -1,12 +1,11 @@
 <script setup>
-import { ref } from 'vue'
 import { MultiplicationByConstant } from './MultiplicationByConstant.min.js'
 import { RationalNumber } from './RationalNumber.min.js'
 import ConstMultNotes from './ConstMultNotes.vue'
 
 const emit = defineEmits(['copy-code'])
 
-const BENCHMARK_NUMBERS = Array.of(
+const BENCHMARK_NUMBERS = [
   '25096180',
   '78438221',
   '98917460',
@@ -28,9 +27,9 @@ const BENCHMARK_NUMBERS = Array.of(
   '841214140731698510766020132092473662964959734258415104637935928617287325782828',
   '11841214140731698510766020132092473662456554964959734258415103466434523324463793592861728732578282811',
   '118412141407316985107660245634301320964421473662456554964959734258415103466434523324463793592861728732578282811'
-)
+]
 
-const PRESETS = Array.of(
+const PRESETS = [
   { label: '333', value: '333' },
   { label: '25096180 (4 ops)', value: '25096180' },
   { label: '329109441937 (8 ops)', value: '329109441937' },
@@ -40,7 +39,7 @@ const PRESETS = Array.of(
     value:
       '118412141407316985107660245634301320964421473662456554964959734258415103466434523324463793592861728732578282811'
   }
-)
+]
 
 const numberInput = ref('333')
 const configsInput = ref('5 5 3000')
@@ -59,9 +58,9 @@ function buildSettingsObject() {
     .filter(Boolean)
 
   return {
-    multByConstSubtract: parts.at(0) !== undefined ? Number(parts.at(0)) : 5,
-    multByConstDivide: parts.at(1) !== undefined ? Number(parts.at(1)) : 5,
-    multByConstDivideTop: parts.at(2) !== undefined ? Number(parts.at(2)) : 3000
+    multByConstSubtract: parts[0] !== undefined ? Number(parts[0]) : 5,
+    multByConstDivide: parts[1] !== undefined ? Number(parts[1]) : 5,
+    multByConstDivideTop: parts[2] !== undefined ? Number(parts[2]) : 3000
   }
 }
 
@@ -99,7 +98,7 @@ function handleGenerate() {
     const equations = mbc.generateEquations(false, rn, vName, getNewVar, rName)
     const addCount = mbc.countAdditions(equations)
 
-    const lines = Array.of(
+    const lines = [
       '/*',
       '  Equation:',
       `  ${rn} * ${vName} = ${rName}`,
@@ -108,7 +107,7 @@ function handleGenerate() {
       '',
       `size + ${size} 0`,
       ''
-    )
+    ]
 
     for (const eq of equations) {
       if (eq[3] === 'true') {
@@ -135,7 +134,7 @@ function handleRunBenchmarks() {
     RationalNumber.setBitSizeInteger(400, false)
 
     const settings = buildSettingsObject()
-    const rows = Array.of('Addition count : number', '')
+    const rows = ['Addition count : number', '']
     let mbc = null
 
     for (const numStr of BENCHMARK_NUMBERS) {
@@ -172,195 +171,130 @@ handleGenerate()
 </script>
 
 <template>
-  <div class="constmult-draft">
-    <p class="draft-description">
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
       Decompose multiplication by an arbitrary large constant (<code>N * x = r</code>) into a
       minimal chain of shifts, additions, and subtractions using NAF, repeated bit-pair elimination,
       and divisor factorization.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
+          class="font-mono"
           @click="applyPreset(preset)"
+        />
+        <UButton
+          color="primary"
+          variant="soft"
+          size="xs"
+          icon="i-lucide-gauge"
+          label="Run All 21 Benchmarks"
+          class="font-mono"
+          @click="handleRunBenchmarks"
+        />
+      </div>
+    </div>
+    
+    <div class="border border-default rounded-md bg-muted/40 p-3.5">
+      <div class="flex flex-wrap items-end gap-3">
+        <UFormField
+          label="Number"
+          class="flex-1 min-w-52"
+          :ui="{ label: 'font-mono text-xs font-bold' }"
         >
-          {{ preset.label }}
-        </button>
-        <button type="button" class="preset-btn is-bench" @click="handleRunBenchmarks">
-          Run All 21 Benchmarks
-        </button>
+          <UInput
+            v-model="numberInput"
+            type="text"
+            size="sm"
+            placeholder="e.g. 333 (leave empty for 21 benchmarks)"
+            class="w-full font-mono"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Configs: subtract divide divideTop"
+          :ui="{ label: 'font-mono text-xs font-bold' }"
+        >
+          <UInput v-model="configsInput" type="text" size="sm" class="w-38 font-mono" />
+        </UFormField>
+
+        <UFormField label="var" :ui="{ label: 'font-mono text-xs font-bold' }">
+          <UInput v-model="varNameInput" type="text" size="sm" class="w-16 font-mono" />
+        </UFormField>
+
+        <UFormField label="result" :ui="{ label: 'font-mono text-xs font-bold' }">
+          <UInput v-model="resultVarInput" type="text" size="sm" class="w-16 font-mono" />
+        </UFormField>
+
+        <UButton
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-sparkles"
+          label="Generate"
+          @click="handleGenerate"
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="config-grid">
-          <label class="cfg-field is-wide">
-            <span>Number</span>
-            <input
-              v-model="numberInput"
-              type="text"
-              placeholder="e.g. 333 (leave empty for 21 benchmarks)"
-              class="cfg-input"
-            />
-          </label>
-          <label class="cfg-field">
-            <span>Configs: subtract divide divideTop</span>
-            <input v-model="configsInput" type="text" class="cfg-input is-md" />
-          </label>
-          <label class="cfg-field">
-            <span>var</span>
-            <input v-model="varNameInput" type="text" class="cfg-input is-xs" />
-          </label>
-          <label class="cfg-field">
-            <span>result</span>
-            <input v-model="resultVarInput" type="text" class="cfg-input is-xs" />
-          </label>
+    
+    <UAlert
+      v-if="errorText"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="errorText"
+    />
+    
+    <div v-if="outputText" class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-mono text-xs font-bold text-highlighted">Generated .eproto Code</span>
+          <UBadge
+            v-if="lastAdditionsCount !== null"
+            color="success"
+            variant="subtle"
+            size="xs"
+            class="font-mono"
+            :label="`Additions / Subtractions: ${lastAdditionsCount}`"
+          />
         </div>
 
-        <button type="button" class="solve-btn" @click="handleGenerate">Generate</button>
-      </div>
-    </div>
-
-    <div v-if="errorText" class="status-banner is-error">
-      {{ errorText }}
-    </div>
-
-    <div v-if="outputText" class="draft-card">
-      <div class="card-header">
-        <div class="header-stats">
-          <span class="code-card-title">Generated .eproto Code</span>
-          <span v-if="lastAdditionsCount !== null" class="ops-badge">
-            Additions / Subtractions: <strong>{{ lastAdditionsCount }}</strong>
-          </span>
-        </div>
-
-        <button type="button" class="act-btn" @click="handleCopyOutput">Copy Code</button>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="xs"
+          icon="i-lucide-arrow-right"
+          label="Copy Code"
+          class="font-mono"
+          @click="handleCopyOutput"
+        />
       </div>
 
-      <pre class="code-output">{{ outputText }}</pre>
+      <pre
+        class="m-0 p-3.5 font-mono text-xs leading-relaxed text-default bg-default overflow-x-auto"
+        >{{ outputText }}</pre>
+    </div>
+    
+    <div v-if="logText" class="border border-default rounded-md bg-default overflow-hidden">
+      <div class="px-3.5 py-2 bg-muted/60 border-b border-default">
+        <span class="font-mono text-xs font-bold text-highlighted">Search Candidates Log</span>
+      </div>
+      <pre
+        class="m-0 p-3.5 font-mono text-xs leading-relaxed text-toned bg-muted/30 overflow-x-auto"
+        >{{ logText }}</pre>
     </div>
 
-    <div v-if="logText" class="draft-card">
-      <div class="card-header">
-        <span class="code-card-title">Search Candidates Log</span>
-      </div>
-      <pre class="log-output">{{ logText }}</pre>
-    </div>
     <ConstMultNotes />
   </div>
 </template>
-
-<style scoped>
-.constmult-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.config-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  flex: 1;
-}
-
-.cfg-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.cfg-field.is-wide {
-  flex: 1;
-  min-width: 220px;
-}
-
-.cfg-input {
-  padding: 5px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.cfg-input.is-xs {
-  width: 52px;
-}
-
-.cfg-input.is-md {
-  width: 150px;
-}
-
-.cfg-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.preset-btn.is-bench {
-  border-color: #93c5fd;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-}
-
-.code-card-title {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.ops-badge {
-  padding: 2px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: #166534;
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
-}
-
-.act-btn {
-  padding: 5px 11px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  border: 1px solid var(--border-strong);
-  cursor: pointer;
-}
-
-.act-btn:hover {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-}
-
-.code-output,
-.log-output {
-  margin: 0;
-  padding: 12px 14px;
-  font-family: var(--font-mono);
-  font-size: 0.79rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  overflow-x: auto;
-}
-
-.log-output {
-  color: var(--text-secondary);
-  background-color: var(--bg-tertiary);
-}
-</style>

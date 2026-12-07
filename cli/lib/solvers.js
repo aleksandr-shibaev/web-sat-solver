@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { clausesToDimacs, parseDimacsSolution } from '../../src/domain/dimacsCodec.js'
+import { clausesToDimacs, parseDimacsSolution } from '../../shared/domain/dimacsCodec.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const LIBS_DIR = path.resolve(__dirname, '../../public/libs')

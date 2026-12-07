@@ -1,5 +1,4 @@
 <script setup>
-import { ref, computed } from 'vue'
 import { useDraftSolver } from '../useDraftSolver.js'
 import {
   parseBinPackingItems,
@@ -9,7 +8,7 @@ import {
 
 const emit = defineEmits(['copy-code'])
 
-const ITEM_COLORS = Array.of(
+const ITEM_COLORS = [
   { bg: '#dbeafe', border: '#2563eb', text: '#1e3a8a' },
   { bg: '#dcfce7', border: '#16a34a', text: '#14532d' },
   { bg: '#fef3c7', border: '#d97706', text: '#78350f' },
@@ -18,9 +17,9 @@ const ITEM_COLORS = Array.of(
   { bg: '#e0f2fe', border: '#0284c7', text: '#0c4a6e' },
   { bg: '#fae8ff', border: '#c026d3', text: '#701a75' },
   { bg: '#ffedd5', border: '#ea580c', text: '#7c2d12' }
-)
+]
 
-const PRESETS = Array.of(
+const PRESETS = [
   {
     label: 'Cloud Pod Allocation (16 GB RAM nodes, optimal = 3 servers)',
     capacity: '16',
@@ -55,14 +54,14 @@ const PRESETS = Array.of(
       'Strut-3: 110'
     ].join('\n')
   }
-)
+]
 
-const capacityInput = ref(PRESETS.at(0).capacity)
-const itemsInput = ref(PRESETS.at(0).itemsText)
+const capacityInput = ref(PRESETS[0].capacity)
+const itemsInput = ref(PRESETS[0].itemsText)
 const validationError = ref('')
 
 let lastCapacitySnapshot = 16
-let lastItemsSnapshot = Array.of()
+let lastItemsSnapshot = []
 
 const parsedPreview = computed(() => parseBinPackingItems(itemsInput.value))
 
@@ -136,69 +135,90 @@ function handleSolvePacking() {
 </script>
 
 <template>
-  <div class="binpacking-draft">
-    <p class="draft-description">
+  <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
       Pack items or cloud containers of varying sizes into the
-      <strong>minimum number of bins/servers</strong> of fixed capacity.
+      <strong class="text-highlighted">minimum number of bins/servers</strong> of fixed capacity.
     </p>
-
-    <div class="presets-bar">
-      <span class="presets-label">Presets:</span>
-      <div class="presets-list">
-        <button
+    
+    <div class="flex flex-col items-start gap-1.5">
+      <span class="font-mono text-xs font-bold text-muted">Presets:</span>
+      <div class="flex flex-wrap gap-1.5">
+        <UButton
           v-for="preset in PRESETS"
           :key="preset.label"
-          type="button"
-          class="preset-btn"
+          color="neutral"
+          variant="outline"
+          size="xs"
+          :label="preset.label"
           :disabled="isCalculating"
+          class="font-mono"
           @click="applyPreset(preset)"
-        >
-          {{ preset.label }}
-        </button>
+        />
       </div>
     </div>
-
-    <div class="draft-card">
-      <div class="card-header">
-        <div class="controls-left">
-          <label class="cap-field">
+    
+    <div class="border border-default rounded-md bg-default overflow-hidden">
+      <div
+        class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-3.5">
+          <label class="flex items-center gap-2 font-mono text-xs font-bold text-highlighted">
             <span>Bin / Server Capacity:</span>
-            <input
+            <UInput
               v-model="capacityInput"
               type="text"
               inputmode="numeric"
-              class="cap-input"
+              size="xs"
               :disabled="isCalculating"
+              class="w-20 font-mono"
             />
           </label>
 
-          <div class="header-stats">
+          <div class="flex items-center gap-2 font-mono text-xs text-toned">
             <span
-              ><strong>{{ parsedPreview.items.length }}</strong> items</span
+              ><strong class="text-highlighted">{{ parsedPreview.items.length }}</strong>
+              items</span
             >
-            <span class="sep">·</span>
+            <span class="text-muted">·</span>
             <span
-              >Total size: <strong>{{ totalItemsSize }}</strong></span
+              >Total size: <strong class="text-highlighted">{{ totalItemsSize }}</strong></span
             >
           </div>
         </div>
 
-        <button v-if="isCalculating" type="button" class="solve-btn is-stop" @click="stop">
-          Stop Solving
-        </button>
-        <button v-else type="button" class="solve-btn" @click="handleSolvePacking">
-          Minimize Bins
-        </button>
+        <UButton
+          v-if="isCalculating"
+          color="error"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-square"
+          label="Stop Solving"
+          @click="stop"
+        />
+        <UButton
+          v-else
+          color="primary"
+          variant="solid"
+          size="sm"
+          icon="i-lucide-play"
+          label="Minimize Bins"
+          @click="handleSolvePacking"
+        />
       </div>
 
-      <div class="items-section">
-        <div class="items-subheader">
+      <div class="flex flex-col">
+        <div
+          class="px-3.5 py-1.5 bg-muted/30 border-b border-default flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold text-toned"
+        >
           <span>Items List</span>
-          <span class="format-hint">Format: "ServiceName: 4" per line, or "[4, 8, 5, 1]"</span>
+          <span class="font-normal text-muted">
+            Format: "ServiceName: 4" per line, or "[4, 8, 5, 1]"
+          </span>
         </div>
         <textarea
           v-model="itemsInput"
-          class="items-textarea"
+          class="w-full p-3.5 font-mono text-sm leading-relaxed text-default bg-default resize-y border-none outline-none"
           rows="6"
           placeholder="API-Gateway: 4&#10;Auth-Service: 3&#10;Postgres: 8"
           :disabled="isCalculating"
@@ -206,236 +226,106 @@ function handleSolvePacking() {
         />
       </div>
     </div>
+    
+    <UAlert
+      v-if="validationError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="validationError"
+    />
 
-    <div v-if="validationError" class="status-banner is-error">
-      {{ validationError }}
-    </div>
+    <UAlert
+      v-if="isCalculating"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-loader-circle"
+      :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
+      :description="progressMsg || 'Searching for minimum number of bins...'"
+    />
 
-    <div v-if="isCalculating" class="status-banner is-info">
-      {{ progressMsg || 'Searching for minimum number of bins...' }}
-    </div>
-
-    <div v-else-if="solveStatus && solveStatus !== 'SAT'" class="status-banner is-error">
-      {{ solveStatus }}
-    </div>
-
-    <div v-if="solutionResult" class="result-card">
-      <div class="result-header">
-        <div class="result-headline">
-          <span class="result-badge">OPTIMAL</span>
-          <span class="result-main">
-            Minimum Bins Used: <strong>{{ solutionResult.binsCount }}</strong>
-          </span>
-          <span class="util-summary">
-            (avg utilization: <strong>{{ solutionResult.totalUtilizationPct }}%</strong>)
-          </span>
-        </div>
-
-        <span v-if="solveStats" class="solution-meta">
-          {{ solveStats.duration }} ms · {{ solveStats.vars }} vars ·
-          {{ solveStats.clauses }} clauses
-        </span>
-      </div>
-
-      <div class="bins-list">
-        <div v-for="bin in solutionResult.bins" :key="bin.binIndex" class="bin-row">
-          <div class="bin-meta">
-            <span class="bin-title">Bin #{{ bin.binIndex }}</span>
-            <span class="bin-load">
-              {{ bin.usedLoad }} / {{ solutionResult.capacity }} ({{ bin.utilizationPct }}%)
+    <UAlert
+      v-else-if="solveStatus && solveStatus !== 'SAT'"
+      color="error"
+      variant="soft"
+      icon="i-lucide-x-circle"
+      :ui="{ description: 'font-mono text-xs' }"
+      :description="solveStatus"
+    />
+    
+    <UAlert
+      v-if="solutionResult"
+      color="primary"
+      variant="subtle"
+      :ui="{ description: 'space-y-2.5' }"
+    >
+      <template #title>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm">
+            <UBadge color="primary" variant="solid" size="xs" label="OPTIMAL" />
+            <span class="text-highlighted">
+              Minimum Bins Used: <strong>{{ solutionResult.binsCount }}</strong>
+            </span>
+            <span class="text-xs text-toned">
+              (avg utilization: <strong>{{ solutionResult.totalUtilizationPct }}%</strong>)
             </span>
           </div>
 
-          <div class="bin-bar-track">
-            <div
-              v-for="it in bin.items"
-              :key="it.id"
-              class="bin-segment"
-              :title="`${it.name}: ${it.size}`"
-              :style="{
-                width: `${(it.size / solutionResult.capacity) * 100}%`,
-                backgroundColor: getItemColor(it.itemIndex).bg,
-                borderColor: getItemColor(it.itemIndex).border,
-                color: getItemColor(it.itemIndex).text
-              }"
-            >
-              <span class="seg-name">{{ it.name }}</span>
-              <span class="seg-size">({{ it.size }})</span>
+          <UBadge
+            v-if="solveStats"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            class="font-mono"
+            :label="`${solveStats.duration} ms · ${solveStats.vars} vars · ${solveStats.clauses} clauses`"
+          />
+        </div>
+      </template>
+
+      <template #description>
+        <div class="flex flex-col gap-2.5">
+          <div
+            v-for="bin in solutionResult.bins"
+            :key="bin.binIndex"
+            class="flex flex-col gap-1 p-2.5 bg-default border border-slate-300 rounded"
+          >
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="font-bold text-highlighted">Bin #{{ bin.binIndex }}</span>
+              <span class="text-toned">
+                {{ bin.usedLoad }} / {{ solutionResult.capacity }} ({{ bin.utilizationPct }}%)
+              </span>
             </div>
 
-            <div
-              v-if="bin.freeSpace > 0"
-              class="bin-free-space"
-              :style="{ width: `${(bin.freeSpace / solutionResult.capacity) * 100}%` }"
-              :title="`Free space: ${bin.freeSpace}`"
-            >
-              free: {{ bin.freeSpace }}
+            <div class="flex w-full h-7.5 bg-slate-100 border border-slate-300 overflow-hidden">
+              <div
+                v-for="it in bin.items"
+                :key="it.id"
+                class="flex items-center justify-center gap-1 px-1.5 border-r-[1.5px] last:border-r-0 font-mono text-xs font-bold overflow-hidden whitespace-nowrap"
+                :title="`${it.name}: ${it.size}`"
+                :style="{
+                  width: `${(it.size / solutionResult.capacity) * 100}%`,
+                  backgroundColor: getItemColor(it.itemIndex).bg,
+                  borderColor: getItemColor(it.itemIndex).border,
+                  color: getItemColor(it.itemIndex).text
+                }"
+              >
+                <span>{{ it.name }}</span>
+                <span class="font-medium opacity-85">({{ it.size }})</span>
+              </div>
+
+              <div
+                v-if="bin.freeSpace > 0"
+                class="flex items-center justify-center font-mono text-[11px] text-muted overflow-hidden whitespace-nowrap"
+                :style="{ width: `${(bin.freeSpace / solutionResult.capacity) * 100}%` }"
+                :title="`Free space: ${bin.freeSpace}`"
+              >
+                free: {{ bin.freeSpace }}
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </UAlert>
   </div>
 </template>
-
-<style scoped>
-.binpacking-draft {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.controls-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-.cap-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.cap-input {
-  width: 78px;
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--text-main);
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  outline: none;
-}
-
-.cap-input:focus {
-  border-color: var(--accent-primary);
-  background-color: var(--bg-editor);
-}
-
-.items-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.items-subheader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 14px;
-  background-color: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.format-hint {
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.items-textarea {
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  outline: none;
-  resize: vertical;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--text-main);
-  background-color: var(--bg-editor);
-  box-sizing: border-box;
-}
-
-.util-summary {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.bins-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bin-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  background-color: var(--bg-editor);
-  border: 1px solid #cbd5e1;
-}
-
-.bin-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-.bin-title {
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.bin-load {
-  color: var(--text-secondary);
-}
-
-.bin-bar-track {
-  display: flex;
-  width: 100%;
-  height: 30px;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  overflow: hidden;
-}
-
-.bin-segment {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
-  border-right: 1.5px solid;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  overflow: hidden;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.bin-segment:last-child {
-  border-right: none;
-}
-
-.seg-size {
-  font-weight: 500;
-  opacity: 0.85;
-}
-
-.bin-free-space {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  white-space: nowrap;
-}
-</style>

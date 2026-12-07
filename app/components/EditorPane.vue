@@ -1,11 +1,7 @@
 <script setup>
-import { ref, nextTick } from 'vue'
-import CodeEditor from './CodeEditor.vue'
-import SolverResults from './SolverResults.vue'
-
 const code = defineModel('code', { type: String, required: true })
 
-const solverData = ref(null)
+const solverData = useState('playground-solver-data', () => null)
 const resultsRef = ref(null)
 const paneRef = ref(null)
 
@@ -31,17 +27,25 @@ async function handleSolverResult(result) {
 
 function reset() {
   solverData.value = null
-  paneRef.value?.scrollTo({ top: 0, behavior: 'smooth' })
+  if (window.innerWidth < 1024) {
+    document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } else {
+    paneRef.value?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }
 
 defineExpose({ reset })
 </script>
 
 <template>
-  <div ref="paneRef" class="pane-editor">
+  <div
+    ref="paneRef"
+    class="flex flex-col flex-1 bg-default overflow-y-auto [scrollbar-gutter:stable] min-w-0 min-h-0"
+  >
     <CodeEditor
       v-model:code="code"
       file-name=""
+      :expanded="!solverData"
       @solving="handleSolvingStart"
       @solved="handleSolverResult"
     />
@@ -49,15 +53,3 @@ defineExpose({ reset })
     <SolverResults v-if="solverData" ref="resultsRef" :data="solverData" />
   </div>
 </template>
-
-<style scoped>
-.pane-editor {
-  display: flex;
-  flex-direction: column;
-  background-color: var(--bg-editor);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  min-width: 0;
-  min-height: 0;
-}
-</style>
