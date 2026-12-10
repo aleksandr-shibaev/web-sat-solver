@@ -6,12 +6,8 @@ export const EXTERNAL_DOCS = {
   license: { title: 'MIT License', url: `${GITHUB_REPO_URL}/blob/main/LICENSE` }
 }
 
-export const DEFAULT_SOURCE_CODE = `// Find divisors 
-a * b = 77
+export const DEFAULT_SOURCE_CODE = `// Fibonacci sequence
 
-a > 1; b > 1;
-                
-// Fibonacci sequence
 v10 < 64
 
 v9 + v8 = v10
@@ -28,8 +24,8 @@ v1 >= 0
 
 size 8 0
 
-/*
 
+/*
   Number precision examples:
 
     size 8 0
@@ -40,5 +36,11 @@ size 8 0
 
     size + 8 2
       non-negative, from 0 to 255.75, step 0.25
+*/
 
-*/`
+/* 
+  Division and multiplication support positive numbers only.
+*/
+
+
+`

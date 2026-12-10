@@ -2,7 +2,7 @@
 
 **Live Playground:** [aleksandr-shibaev.github.io/web-sat-solver](https://aleksandr-shibaev.github.io/web-sat-solver)
 
-A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **3-CNF-SAT** boolean formulas (at most 3 literals per clause) via bit-blasting. Equations can be solved directly in the browser using bundled WebAssembly SAT solvers or from the command line using the bundled **Kissat (custom WASM build)** solver, a built-in pure JavaScript solver, or external **DIMACS CNF** solvers (`z3`, `cadical`, `cryptominisat`).
+A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **CNF-SAT** boolean formulas via bit-blasting. Equations can be solved directly in the browser using bundled WebAssembly SAT solvers or from the command line using the bundled **Kissat (custom WASM build)** solver, a built-in pure JavaScript solver, or external **DIMACS CNF** solvers (`z3`, `cadical`, `cryptominisat`).
 
 
 > **Note:** This project was created for educational purposes as a playground for exploring SAT/SMT solving and NP-complete problems.
@@ -10,13 +10,13 @@ A declarative constraint language and compiler that translates arithmetic, bitwi
 ## How It Works
 
 1. **Bit-Blasting:** Rational numbers are represented as fixed-width two's complement boolean vectors configured globally via `size <int> <frac>` (or `size + <int> <frac>` for non-negative numbers).
-2. **3-CNF Compilation:** Expressions are decomposed into elementary operations, simplified through variable linking and CNF reductions (unit propagation, pair reduction, pure literal elimination), and compiled into ≤3-literal clauses.
-3. **Solving:** The resulting 3-CNF formula is solved using bundled WebAssembly SAT solvers or the built-in backtracking JS solver, or exported via **DIMACS CNF** to external SAT/SMT solvers.
+2. **CNF Compilation:** Expressions are decomposed into elementary operations, simplified through variable linking and CNF reductions (unit propagation, pair reduction, pure literal elimination).
+3. **Solving:** The resulting CNF formula is solved using bundled WebAssembly SAT solvers or the built-in backtracking JS solver, or exported via **DIMACS CNF** to external SAT/SMT solvers.
 
 ## Quick Example
 
 ```eproto
-// Integer factorization compiled to 3-CNF-SAT
+// Integer factorization compiled to CNF-SAT
 a * b = 247
 a > 1
 b > 1

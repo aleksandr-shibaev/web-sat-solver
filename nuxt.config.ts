@@ -10,11 +10,14 @@ export default defineNuxtConfig({
   },
 
   icon: {
-    provider: 'iconify',
-    serverBundle: false,
+    
+    fallbackToApi: false,
     clientBundle: {
-      scan: true
-    }
+      scan: true,
+    },
+    serverBundle: {
+      collections: ['lucide', 'simple-icons']
+    },
   },
 
   app: {

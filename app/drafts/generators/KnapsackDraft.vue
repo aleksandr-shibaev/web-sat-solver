@@ -131,7 +131,6 @@ function handleSolveKnapsack() {
 
 <template>
   <div class="flex flex-col gap-3">
-    
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3.5">
@@ -218,7 +217,6 @@ function handleSolveKnapsack() {
       </div>
     </div>
 
-    
     <UAlert
       v-if="textParseError"
       color="error"
@@ -246,7 +244,6 @@ function handleSolveKnapsack() {
       :description="solveStatus"
     />
 
-    
     <UAlert
       v-if="solutionResult"
       color="primary"

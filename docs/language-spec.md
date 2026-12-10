@@ -2,7 +2,7 @@
 
 > **Note:** This project was created exclusively for educational purposes. 
 
-Proto Equation Language is a declarative constraint language and built-in solver that compiles arithmetic, bitwise, and logical equations into 3-CNF-SAT boolean formulas (at most 3 literals per clause).
+Proto Equation Language is a declarative constraint language and built-in solver that compiles arithmetic, bitwise, and logical equations into CNF-SAT boolean formulas.
 
 [more examples here - examples.md](./examples.md)
 
@@ -37,7 +37,7 @@ Proto Equation Language is a declarative constraint language and built-in solver
   - [Assignment of Possible Values](#assignment-of-possible-values)
   - [Boolean Values Adder](#boolean-values-adder)
   - [Number as a Structure](#number-as-a-structure)
-  - [3CNF-SAT Format and Clauses Block](#3cnf-sat-format-and-clauses-block)
+  - [CNF-SAT Format and Clauses Block](#cnf-sat-format-and-clauses-block)
   - [Binary Search (`binarySearch`)](#binary-search-binarysearch)
 - [Working with Irrational Numbers](#working-with-irrational-numbers)
 - [SAT Optimization](#sat-optimization)
@@ -136,7 +136,7 @@ size + 8 0
 
 ## How It Works
 
-This language is a declarative language (working name: **Equation Language**) developed for generating boolean formulas expressed in **3CNF-SAT** format. In many cases, these systems of equations are similar to standard SMT problems (Quantifier-Free Bit-Vectors).
+This language is a declarative language (working name: **Equation Language**) developed for generating boolean formulas expressed in **CNF-SAT** format. In many cases, these systems of equations are similar to standard SMT problems (Quantifier-Free Bit-Vectors).
 
 Every line is an equation (except config lines and a few specific constructs):
 
@@ -178,8 +178,8 @@ r4 = a / 2 + ( b ^ ~a) /* [
 ```
 
 2. **Reduction & Links:** Equations may be optimized or reduced by creating variable links.
-3. **3CNF-SAT Conversion:** Each simple equation is transformed into Conjunctive Normal Form (CNF) with clauses limited to at most three literals.
-4. **Solving:** The resulting CNF formula is optimized and solved using 3CNF-SAT algorithms.
+3. **CNF-SAT Conversion:** Each simple equation is transformed into Conjunctive Normal Form (CNF).
+4. **Solving:** The resulting CNF formula is optimized and solved using CNF-SAT algorithms.
 
 ### More Simple Examples
 
@@ -628,7 +628,7 @@ a + -x = r      // error
 a + 0 - x = r   // ok
 ```
 
-Logical negation (`!varName`) translates directly into 3CNF-SAT as the literal `!varName` without introducing extra variables or clauses. For `!a == r`, a link `{a: !r}` is created.
+Logical negation (`!varName`) translates directly into CNF-SAT as the literal `!varName` without introducing extra variables or clauses. For `!a == r`, a link `{a: !r}` is created.
 
 ### Unary Operators Overview
 
@@ -728,7 +728,7 @@ a >= 0; b >= 0;
 
 ## Types of Lines
 
-The language supports 8 types of lines:
+The language supports these types of lines:
 1. **Equations:** `a + b * c = r`
 2. **Configs:** `size`, `config`, `format`
 3. **Conditions (`?`):** `a ? x = v`
@@ -737,6 +737,9 @@ The language supports 8 types of lines:
 6. **Value from set:** `r ?= a b c d e`
 7. **Boolean values adder:** `x += a b c d e`
 8. **Binary search:** `binarySearch min|max x 0 1000`
+9. **Number values adder:** `x ++= a b c d e`
+
+Parentheses ( ... ) are expanded immediately almost everywhere. Each parenthesized expression is extracted into a separate equation with a temporary variable before the main line is processed.
 
 ### Condition Type Line
 
@@ -1063,6 +1066,27 @@ a || b == b && c
 
 ---
 
+
+### Number Values Adder
+
+ Sums a list of numbers and equates the total to a number. Instead of adding numbers pairwise, it groups bits into buckets per bit position and adds them using half and full bit adders:
+
+```text
+// s = a + b + c + d
+s ++= a b c d
+
+// Works with constants, negative values, and fractional numbers
+25.5 ++= x y 10 -2.5
+size 6 1
+
+// Unary minus is not supported; use two's complement (-b = ~b + oneBitNumber).
+// In size 6 1, oneBitNumber is 0.5 (for integers, it is 1).
+// x = a - b + c
+x ++= a (~b) c 0.5
+```
+
+---
+
 ### Number as a Structure
 
 Because a rational number is stored as a vector of booleans, it can be used as a compact structure (such as a stack or state snapshot), though every state transition creates a new number variable:
@@ -1082,9 +1106,9 @@ condition2 ? n2 : s1 = s2
 
 ---
 
-### 3CNF-SAT Format and Clauses Block
+### CNF-SAT Format and Clauses Block
 
-Every simple equation is compiled into **3CNF-SAT** clauses. For example:
+Every simple equation is compiled into **CNF-SAT** clauses. For example:
 
 ```text
 a || b == r /* transforms into:
@@ -1103,7 +1127,7 @@ a || b == r /* transforms into:
 */
 ```
 
-You can write raw 3CNF-SAT clauses directly using a `clauses { ... }` block (one clause per line, 1 to 3 literals per clause):
+You can write raw CNF-SAT clauses directly using a `clauses { ... }` block (one clause per line):
 
 ```text
 a || b == r 
@@ -1153,6 +1177,8 @@ a || !b || !c
 
 ### Binary Search (`binarySearch`)
 
+Note: This feature was initially created for testing optimization problems and will be completely redesigned. Rebuilding and solving the formula from scratch at every binary search step is inefficient; future versions will use incremental solver mechanisms (such as solver assumptions) instead.
+
 Syntax:
 
 ```text
@@ -1170,7 +1196,6 @@ For `binarySearch min x 0 1000`:
 4. Check left interval `[60, 74]` → UNSAT
 5. Check right interval `[75, 89]` → UNSAT → returns last valid result: **`x = 90`**
 
-*(Note: Currently, each binary search step regenerates the entire SAT task from scratch, which can be slow for large models; incremental bound updates are planned).*
 
 #### Examples
 
@@ -1230,7 +1255,7 @@ size 2 10
 
 ## SAT Optimization
 
-Before invoking the 3CNF-SAT solver, the generated formula undergoes four optimization passes:
+Before invoking the CNF-SAT solver, the generated formula undergoes four optimization passes:
 
 1. **Known Values Removal:** Known literals (`0` or `1`) are stripped from clauses. Any clause containing `1` evaluates to `true` and is removed.
 2. **Single-Literal Clause Resolution (Unit Propagation):** Clauses containing a single literal force that literal to `1`, propagating its value across all other clauses.
@@ -1332,7 +1357,7 @@ config solve false
 
 ## Number of Clauses for Basic Operations
 
-| Operation / Construct | Syntax Example | Clauses | Generated 3CNF Clauses |
+| Operation / Construct | Syntax Example | Clauses | Generated CNF Clauses |
 | :--- | :--- | :---: | :--- |
 | **Half Adder** | `r += a b` | `6` | `a b !r:0`<br>`a b !r:1`<br>`!a !b r:1`<br>`a !b r:0`<br>`!a b r:0`<br>`!r:1 !r:0` |
 | **Full Adder** | `r += a b c` | `10` | `a b !t`<br>`a !b t`<br>`t c !r:0`<br>`t !c r:0`<br>`!a !b !t`<br>`!a t r:1`<br>`b t !r:1`<br>`!t c !r:1`<br>`!t !c !r:0`<br>`!t r:1 r:0` |
@@ -1352,6 +1377,83 @@ config solve false
 | **If `a \|\| b` then `r == true`** | `!a \|\| r`<br>`!b \|\| r` | `2` | `!a r`<br>`!b r` |
 | **If `a \|\| b` then `r == b`** | `!a \|\| b \|\| !r`<br>`!b \|\| r` | `2` | `!a b !r`<br>`!b r` |
 | **If `a && b` then `r == true`** | `!a \|\| !b \|\| r` | `1` | `!a !b r` |
+
+
+Originally, this project was designed strictly as an educational tool with a single goal: generating the smallest possible number of clauses in strict 3-CNF-SAT format (at most 3 literals per clause), without prioritizing real-world solving speed. However, restricting clauses to 3 literals and minimizing their count introduces a massive number of auxiliary variables and often weakens unit propagation in modern CDCL SAT solvers.
+
+To improve practical performance, the compiler now supports generating larger, solver-friendly clauses (more than 3 literals per clause) for certain operations. Depending on the solver you use, these encodings can significantly speed up solving.
+
+For a 3-to-2 Full Adder (the fundamental building block of addition operations), you can choose between 4 different CNF encoding methods using config adderMethod <1..4>. By default - config adderMethod 4 (20 clauses per adder) - this provides stronger unit propagation for some solvers - though optimal performance varies depending on the specific SAT solver and problem structure.
+
+config adderMethod 1; - 3-CNF-SAT format, 10 clauses per adder, 1 additional variable per bit:
+```text
+a b !t
+a !b t
+t c !r0
+t !c r0
+!a !b !t
+!a t r1
+b t !r1
+!t c !r1
+!t !c !r0
+!t r1 r0
+```
+
+config adderMethod 2 - 10 clauses per adder
+```text
+a b c !r0
+!a !b !c r0
+a b !r1
+!a !b r1
+c !r1 !r0
+!c r1 r0
+a !b c r0
+a !b !c !r0
+!a b c r0
+!a b !c !r0
+```
+
+config adderMethod 3 - 14 clauses per adder
+```text
+!a !b r1
+!a !c r1
+!b !c r1
+a b !r1
+a c !r1
+b c !r1
+a b c !r0
+a !b !c !r0
+!a b !c !r0
+!a !b c !r0
+!a !b !c r0
+!a b c r0
+a !b c r0
+a b !c r0
+```
+
+config adderMethod 4 (default) - 20 clauses per adder, In some solvers and in some cases, this provides better propagation than the 14-clause version.
+```text
+!a !b r1
+!a !c r1
+!b !c r1
+a b !r1
+a c !r1
+b c !r1
+a b c !r0
+a !b !c !r0
+!a b !c !r0
+!a !b c !r0
+!a !b !c r0
+!a b c r0
+a !b c r0
+a b !c r0
+!r0 !r1 a
+!r0 !r1 b
+!r0 !r1 c
+r0 r1 !a
+r0 r1 !b
+r0 r1 !c
+```
 
 ---
 
@@ -1418,13 +1520,13 @@ size 20 0
 
 ### Karatsuba Algorithm
 
-The Karatsuba algorithm is implemented for standard multiplication (`*`) and squaring (`** 2`), but **not** for modular operations (`{*}`, `{**} 2`):
-* **Small numbers:** Uses simple table-based multiplication.
-* **Large numbers:** Switches to Karatsuba above **20 bits** for general multiplication (when bounded) and at **30+ bits** for squaring.
-* **Unbounded multiplication:** If no upper bound is set, Karatsuba triggers at `size 176 0` and generates an initial overflow check (`full, bitSize` in `karatsubaLog`). Explicitly setting upper bounds below half the total bit size avoids overflow checks.
+ Note: Multiplication is currently implemented poorly and needs a complete rewrite from scratch - especially with SAT solver performance in mind.
 
-The task was to make this tool/language as universal as possible. For example, in a simple equation like a * b = 256, possible solutions could be [16,16], [2, 128], [1, 256] etc. Here all possible variants are taken into account. If no upper bound is set, currently, the switch to Karatsuba occurs at size 176 0. And if there's no upper boundary specified, instead of performing the first multiplication an overflow check is generated. In this case on the first step, 2 multiplications are performed instead of 3. However, it's still costly, so it's better to set an upper bound. In karatsubaLog this initial step is denoted as "full, bitSize". If an upper limit is explicitly provided and both numbers bit sizes are smaller than "total bitSize" divided by two, then no overflow checks occur.
+The Karatsuba algorithm is implemented for standard multiplication (*) and squaring (** 2), but it is not implemented for power-of-two modular multiplication or modular squaring.
 
+For small numbers, simple table-based multiplication is used.
+
+Switching to Karatsuba for regular multiplication is more complex than for squaring because the language supports arbitrary factorizations (for example, a * b = 256 allows [16, 16], [2, 128], [1, 256], and so on). When no upper bound is specified, the initial step generates an overflow check instead of performing the first sub-multiplication, executing 2 multiplications instead of 3 (logged as full, bitSize in karatsubaLog). Because this overflow check is still costly, setting explicit upper bounds is recommended: if both operands have bit sizes smaller than half of the total bit size, no overflow checks are needed. 
 
 Inspect generated sub-multiplications in **Result Details -> karatsubaLog**:
 
@@ -1471,6 +1573,25 @@ Two experimental constant-multiplication strategies can be toggled via config:
 ```text
 config multByConstMethod 1
 config multByConstMethod 2
+```
+
+Manual Optimization with ++= and Bitwise Negation
+
+Because bit shifts (<<) and bitwise NOT (~) are free link-only operations, you can often outperform the built-in constant multiplier by rewriting constant multiplication manually using the number values adder (++=):
+
+Sum shifted powers of two directly (++=): Instead of chaining sequential + operations, pass all shifted terms for set bits into a single ++= bucket adder
+
+```text
+// 27 * a = (16 + 8 + 2 + 1) * a
+r ++= a (a << 1) (a << 3) (a << 4)
+```
+
+Use subtraction via two's complement (CSD / Non-Adjacent Form): For constants with consecutive 1 bits (such as 27 = 32 - 4 - 1 or 31 = 32 - 1), subtracting fewer terms via ~ and oneBitNumber reduces the total number of operands in the adder (using Non-Adjacent Form (NAF) is often the best way to achieve the minimal number of terms)
+
+```text
+// 27 * a = 32*a - 4*a - a  
+// (for integers, -x = ~x + 1, so two negations add 2)
+r ++= (a << 5) (~(a << 2)) (~a) 2
 ```
 
 ---
@@ -1673,9 +1794,10 @@ clauses {
 #### 2. 0–1 Integer Programming
 
 ```text
-y = 40 ?* x1 + 8 ?* x2 + 50 ?* x3 + 16 ?* x4
+y ++= (40 ?* x1) (8 ?* x2) (50 ?* x3) (16 ?* x4)
 
-380 ?* x1 + 200 ?* x2 + 350 ?* x3 + 800 ?* x4 <= 1100
+w ++= (380 ?* x1) (200 ?* x2) (350 ?* x3) (800 ?* x4)
+w <= 1100
 
 binarySearch max y 0 500
 

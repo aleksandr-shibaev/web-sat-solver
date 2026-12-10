@@ -12,15 +12,14 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-comment: #64748b; 
+  --color-comment: #64748b;
   --color-keyword: #7e22ce;
   --color-type: #0f766e;
   --color-variable: #1d4ed8;
-  --color-operator: #e11d48; 
+  --color-operator: #e11d48;
   --color-numeric: #d97706;
   --color-boolean: #a21caf;
 }
-
 
 code,
 pre,
@@ -120,4 +119,28 @@ pre,
 .wasm-solver-name {
   min-width: 85px;
   display: inline-block;
+}
+
+code.code-plain {
+  display: block;
+
+  white-space: pre;
+}
+
+h1 a,
+h2 a,
+h3 a,
+h4 a,
+h5 a,
+h6 a {
+  text-decoration: none !important;
+}
+
+h1 a:hover,
+h2 a:hover,
+h3 a:hover,
+h4 a:hover,
+h5 a:hover,
+h6 a:hover {
+  text-decoration: none !important;
 }

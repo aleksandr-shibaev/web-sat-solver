@@ -140,7 +140,7 @@ function handleSolvePacking() {
       Pack items or cloud containers of varying sizes into the
       <strong class="text-highlighted">minimum number of bins/servers</strong> of fixed capacity.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -157,7 +157,7 @@ function handleSolvePacking() {
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
@@ -226,7 +226,7 @@ function handleSolvePacking() {
         />
       </div>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"
@@ -253,7 +253,7 @@ function handleSolvePacking() {
       :ui="{ description: 'font-mono text-xs' }"
       :description="solveStatus"
     />
-    
+
     <UAlert
       v-if="solutionResult"
       color="primary"

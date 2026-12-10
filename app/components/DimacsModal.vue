@@ -107,7 +107,6 @@ function handleApplyResult() {
     </template>
 
     <template #body>
-      
       <UAlert
         color="neutral"
         variant="subtle"
@@ -130,7 +129,7 @@ function handleApplyResult() {
           </div>
         </template>
       </UAlert>
-      
+
       <UAlert
         v-if="compileError"
         color="error"
@@ -141,9 +140,7 @@ function handleApplyResult() {
         :description="compileError"
       />
 
-      
       <div v-else class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4">
-        
         <div
           class="flex flex-col min-h-0 border border-default rounded-md overflow-hidden bg-default"
         >
@@ -182,7 +179,7 @@ function handleApplyResult() {
             class="flex-1 w-full p-3.5 font-mono text-xs leading-relaxed bg-default text-default resize-none border-none outline-none"
           />
         </div>
-        
+
         <div
           class="flex flex-col min-h-0 border border-default rounded-md overflow-hidden bg-default"
         >

@@ -216,7 +216,7 @@ function handleSolveGraph() {
       <strong class="text-highlighted">drag</strong> cities to move them (edge weights update
       automatically), or <strong class="text-highlighted">double-click</strong> a city to remove it.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -233,7 +233,7 @@ function handleSolveGraph() {
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
@@ -390,7 +390,7 @@ function handleSolveGraph() {
         </g>
       </svg>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"

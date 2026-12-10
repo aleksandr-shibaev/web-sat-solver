@@ -15,6 +15,21 @@ const { containerRef, leftWidthPercent, isResizing, startResize, resetSplit } = 
 watch(resetTrigger, () => {
   editorPaneRef.value?.reset?.()
 })
+
+const runtimeConfig = useRuntimeConfig()
+
+onMounted(() => {
+  const base = runtimeConfig.app.baseURL.endsWith('/')
+    ? runtimeConfig.app.baseURL
+    : `${runtimeConfig.app.baseURL}/`
+
+  const solvers = ['kissat', 'cadical', 'maplesat', 'glucose', 'minisat']
+
+  for (const solver of solvers) {
+    fetch(`${base}libs/${solver}/${solver}.js`, { priority: 'low' }).catch(() => {})
+    fetch(`${base}libs/${solver}/${solver}.wasm`, { priority: 'low' }).catch(() => {})
+  }
+})
 </script>
 
 <template>
@@ -25,7 +40,7 @@ watch(resetTrigger, () => {
         'flex flex-col lg:flex-row min-h-dvh lg:h-dvh w-full lg:overflow-hidden bg-default text-default',
         isResizing ? 'select-none cursor-col-resize' : ''
       ]"
-    >      
+    >
       <main
         class="min-w-0 min-h-0 flex flex-col lg:overflow-hidden flex-1 lg:flex-none lg:w-(--left-pane-width)"
         :style="
@@ -38,7 +53,7 @@ watch(resetTrigger, () => {
           <NuxtPage />
         </NuxtLayout>
       </main>
-      
+
       <div
         v-if="!isDimacsRoute"
         role="separator"
@@ -47,7 +62,7 @@ watch(resetTrigger, () => {
         class="hidden lg:flex items-start justify-center w-3 -mx-1.5 shrink-0 cursor-col-resize z-60 relative group"
         @pointerdown="startResize"
         @dblclick="resetSplit"
-      >        
+      >
         <div
           :class="[
             'h-full transition-colors',
@@ -56,7 +71,7 @@ watch(resetTrigger, () => {
               : 'w-px bg-slate-300 group-hover:w-0.5 group-hover:bg-primary'
           ]"
         />
-        
+
         <div
           :class="[
             'absolute top-5 flex items-center justify-center w-3 h-6 rounded-full border shadow-xs transition-all',
@@ -68,7 +83,7 @@ watch(resetTrigger, () => {
           <UIcon name="i-lucide-grip-vertical" class="size-2.5" />
         </div>
       </div>
-      
+
       <aside
         v-if="!isDimacsRoute"
         class="w-full lg:flex-1 lg:h-full min-w-0 min-h-0 border-t lg:border-t-0 border-default flex flex-col lg:overflow-hidden"

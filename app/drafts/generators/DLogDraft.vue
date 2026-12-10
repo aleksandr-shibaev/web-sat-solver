@@ -99,7 +99,7 @@ function handleSolveDLog() {
     <p class="text-sm text-toned leading-relaxed">
       Solve the discrete logarithm problem
       <strong class="text-highlighted">a<sup>x</sup> ≡ b (mod m)</strong> by bit-blasting binary
-      modular exponentiation into 3-CNF-SAT.
+      modular exponentiation into CNF-SAT.
     </p>
 
     <UAlert
@@ -108,9 +108,9 @@ function handleSolveDLog() {
       icon="i-lucide-triangle-alert"
       title="Note on SAT Hardness"
       :ui="{ description: 'text-xs leading-relaxed' }"
-      description="Discrete logarithm is extremely hard for SAT solvers — bit-blasting repeated modular multiplications produces dense 3-CNF circuits (one-way function hardness), so moduli above 10–12 bits can take significant time."
+      description="Discrete logarithm is extremely hard for SAT solvers — bit-blasting repeated modular multiplications produces dense CNF circuits (one-way function hardness), so moduli above 10–12 bits can take significant time."
     />
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -127,7 +127,7 @@ function handleSolveDLog() {
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5">
         <UFormField label="a (Base)" :ui="{ label: 'font-mono text-xs font-bold' }">
@@ -191,7 +191,7 @@ function handleSolveDLog() {
         />
       </div>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"
@@ -207,7 +207,7 @@ function handleSolveDLog() {
       variant="subtle"
       icon="i-lucide-loader-circle"
       :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
-      :description="progressMsg || 'Compiling modular exponentiation to 3-CNF and solving...'"
+      :description="progressMsg || 'Compiling modular exponentiation to CNF and solving...'"
     />
 
     <UAlert
@@ -218,7 +218,7 @@ function handleSolveDLog() {
       :ui="{ description: 'font-mono text-xs' }"
       :description="solveStatus"
     />
-    
+
     <UAlert
       v-if="solutionResult"
       color="primary"

@@ -52,11 +52,11 @@ useSeoMeta({
         </div>
       </template>
     </UPageHeader>
-    
+
     <article class="prose prose-slate max-w-none">
       <ContentRenderer :value="page" />
     </article>
-    
+
     <USeparator />
     <UContentSurround v-if="surround" :surround="surround" />
   </div>

@@ -281,7 +281,6 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-4">
-    
     <div class="flex flex-col gap-2">
       <div>
         <UFieldGroup size="xs">
@@ -313,7 +312,6 @@ onMounted(() => {
       </p>
     </div>
 
-    
     <div class="flex flex-wrap items-start gap-6">
       <!-- Mode 1: Interactive 9x9 Grid -->
       <div
@@ -357,7 +355,7 @@ onMounted(() => {
           spellcheck="false"
         />
       </div>
-      
+
       <div class="flex flex-col gap-3 min-w-48">
         <UButton
           v-if="isCalculating"
@@ -431,7 +429,7 @@ onMounted(() => {
         </div>
       </div>
     </div>
-    
+
     <UAlert
       v-if="textParseError"
       color="error"
@@ -447,7 +445,7 @@ onMounted(() => {
       variant="subtle"
       icon="i-lucide-loader-circle"
       :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
-      :description="progressMsg || 'Compiling Sudoku constraints to 3-CNF and solving...'"
+      :description="progressMsg || 'Compiling Sudoku constraints to CNF and solving...'"
     />
 
     <UAlert
@@ -458,7 +456,7 @@ onMounted(() => {
       :ui="{ description: 'font-mono text-xs' }"
       :description="solveStatus"
     />
-    
+
     <div v-if="solvedBoard" class="flex flex-col items-start gap-3.5 pt-5 border-t border-default">
       <div class="flex flex-wrap items-center gap-3">
         <span class="font-bold text-base text-highlighted">Solved Sudoku</span>

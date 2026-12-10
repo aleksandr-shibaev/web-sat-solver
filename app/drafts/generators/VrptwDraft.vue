@@ -221,7 +221,7 @@ function handleSolveVrptw() {
       <strong class="text-highlighted">Truck Capacity</strong> and each client's acceptance window
       <code>[start..end]</code>.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -238,7 +238,7 @@ function handleSolveVrptw() {
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
@@ -477,7 +477,7 @@ function handleSolveVrptw() {
         </table>
       </div>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"
@@ -504,7 +504,7 @@ function handleSolveVrptw() {
       :ui="{ description: 'font-mono text-xs' }"
       :description="solveStatus"
     />
-    
+
     <UAlert
       v-if="solutionResult"
       :color="isOutdated ? 'warning' : 'primary'"

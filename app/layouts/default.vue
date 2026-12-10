@@ -104,7 +104,6 @@ watch(
 </script>
 <template>
   <div class="flex flex-col flex-1 min-h-0 w-full">
-    
     <UHeader
       v-model:open="isMobileMenuOpen"
       :ui="{
@@ -163,9 +162,8 @@ watch(
         </div>
       </template>
     </UHeader>
-    
+
     <div class="flex flex-1 min-h-0 w-full">
-      
       <aside
         v-if="!isSingleToolPage"
         :class="[
@@ -202,7 +200,6 @@ watch(
           />
         </div>
       </aside>
-
 
       <section
         ref="contentAreaRef"

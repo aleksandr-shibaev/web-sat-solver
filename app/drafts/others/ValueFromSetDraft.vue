@@ -419,7 +419,7 @@ initWorkspace()
       constants (<code>0</code> or <code>1</code>), <code>3</code> when pairing a constant with
       <code>x</code>, and <code>4</code> for <code>x</code> with <code>x</code>.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Challenges:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -435,7 +435,7 @@ initWorkspace()
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2.5 bg-muted/60 border-b border-default flex flex-wrap items-end justify-between gap-3"
@@ -477,7 +477,7 @@ initWorkspace()
           @click="initWorkspace"
         />
       </div>
-      
+
       <div class="flex flex-col gap-3 p-3.5 sm:p-4 bg-default">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-default">
           <code class="font-mono text-xs sm:text-sm text-highlighted">{{ headerExpression }}</code>
@@ -489,7 +489,7 @@ initWorkspace()
             :label="`Total penalty: ${totalPenalty}`"
           />
         </div>
-        
+
         <div v-if="bitIndexes.length > 0" class="flex items-center gap-3.5 px-1.5 font-mono">
           <div class="inline-flex gap-0.5">
             <span
@@ -502,7 +502,7 @@ initWorkspace()
           </div>
           <span class="text-xs text-muted">bit index</span>
         </div>
-        
+
         <div class="flex flex-col gap-1 overflow-x-auto">
           <button
             v-for="node in visibleNodes"
@@ -550,7 +550,7 @@ initWorkspace()
             :description="completionResult.text"
           />
         </div>
-        
+
         <div
           class="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/50 border border-default rounded-md"
         >
@@ -620,7 +620,7 @@ initWorkspace()
         </div>
       </div>
     </div>
-    
+
     <div v-if="generatedCode" class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex items-center justify-between gap-2"

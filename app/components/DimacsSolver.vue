@@ -73,7 +73,7 @@ async function copyOutput() {
       Solve boolean satisfiability problems in standard DIMACS CNF format directly in your browser
       using WebAssembly SAT solvers.
     </p>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="min-h-10 px-3.5 py-1.5 bg-muted/60 border-b border-default flex items-center justify-between gap-2"
@@ -107,7 +107,7 @@ async function copyOutput() {
         spellcheck="false"
       />
     </div>
-    
+
     <div class="flex flex-wrap items-center gap-3">
       <UFieldGroup size="sm">
         <UButton
@@ -143,7 +143,7 @@ async function copyOutput() {
         @click="stop"
       />
     </div>
-    
+
     <UAlert
       v-if="isCalculating && progressMsg"
       color="neutral"
@@ -152,7 +152,7 @@ async function copyOutput() {
       :ui="{ icon: 'animate-spin', description: 'font-mono text-xs italic' }"
       :description="progressMsg"
     />
-    
+
     <UAlert
       v-if="errorMsg"
       color="error"
@@ -161,7 +161,7 @@ async function copyOutput() {
       :ui="{ description: 'font-mono text-xs whitespace-pre-wrap' }"
       :description="errorMsg"
     />
-    
+
     <div v-if="solverOutput" class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="min-h-10 px-3.5 py-1.5 bg-muted/60 border-b border-default flex items-center justify-between gap-2"

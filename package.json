@@ -44,6 +44,8 @@
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
+    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/simple-icons": "^1.2.106",
     "@tailwindcss/typography": "^0.5.20",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",

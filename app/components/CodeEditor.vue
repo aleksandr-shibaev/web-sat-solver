@@ -100,7 +100,7 @@ watch(highlightedCode, () => {
   <div
     id="editor"
     :class="['flex flex-col bg-slate-50/90', expanded ? 'lg:flex-1 lg:min-h-0' : '']"
-  >    
+  >
     <div
       class="sticky top-0 z-10 h-16 px-4 bg-default/85 backdrop-blur border-b border-default flex items-center justify-end gap-2 shrink-0 overflow-hidden"
     >
@@ -160,7 +160,7 @@ watch(highlightedCode, () => {
         />
       </div>
     </div>
-    
+
     <div
       :class="[
         'flex relative w-full bg-slate-50/90 overflow-hidden transition-[height] duration-200',
@@ -200,7 +200,7 @@ watch(highlightedCode, () => {
         />
       </div>
     </div>
-    
+
     <div
       v-if="isCalculating && progressMsg"
       class="px-4 py-2.5 bg-muted/40 border-b border-default"

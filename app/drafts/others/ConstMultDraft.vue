@@ -177,7 +177,7 @@ handleGenerate()
       minimal chain of shifts, additions, and subtractions using NAF, repeated bit-pair elimination,
       and divisor factorization.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -202,7 +202,7 @@ handleGenerate()
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-muted/40 p-3.5">
       <div class="flex flex-wrap items-end gap-3">
         <UFormField
@@ -244,7 +244,7 @@ handleGenerate()
         />
       </div>
     </div>
-    
+
     <UAlert
       v-if="errorText"
       color="error"
@@ -253,7 +253,7 @@ handleGenerate()
       :ui="{ description: 'font-mono text-xs' }"
       :description="errorText"
     />
-    
+
     <div v-if="outputText" class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
@@ -285,7 +285,7 @@ handleGenerate()
         class="m-0 p-3.5 font-mono text-xs leading-relaxed text-default bg-default overflow-x-auto"
         >{{ outputText }}</pre>
     </div>
-    
+
     <div v-if="logText" class="border border-default rounded-md bg-default overflow-hidden">
       <div class="px-3.5 py-2 bg-muted/60 border-b border-default">
         <span class="font-mono text-xs font-bold text-highlighted">Search Candidates Log</span>

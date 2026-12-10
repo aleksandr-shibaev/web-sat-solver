@@ -137,7 +137,6 @@ function handleSolveQueens() {
       attack each other. Click any square to pin/unpin a queen before solving.
     </p>
 
-    
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div
         class="px-3.5 py-2.5 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-3"
@@ -204,7 +203,6 @@ function handleSolveQueens() {
         </div>
       </div>
 
-      
       <div class="flex flex-col items-center gap-3 p-4 sm:p-5 bg-default">
         <div
           class="grid w-full border-2 border-slate-800 select-none"
@@ -251,7 +249,7 @@ function handleSolveQueens() {
         </div>
       </div>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"
@@ -267,7 +265,7 @@ function handleSolveQueens() {
       variant="subtle"
       icon="i-lucide-loader-circle"
       :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
-      :description="progressMsg || `Compiling ${boardSize}-Queens constraints to 3-CNF...`"
+      :description="progressMsg || `Compiling ${boardSize}-Queens constraints to CNF...`"
     />
 
     <UAlert
@@ -278,7 +276,7 @@ function handleSolveQueens() {
       :ui="{ description: 'font-mono text-xs' }"
       :description="solveStatus"
     />
-    
+
     <UAlert
       v-if="solutionResult"
       :color="isOutdated ? 'warning' : 'primary'"

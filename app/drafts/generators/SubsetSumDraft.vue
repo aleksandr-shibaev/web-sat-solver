@@ -105,7 +105,7 @@ function handleSolveSubsetSum() {
       <strong class="text-highlighted">Target Sum</strong>. Supports both positive and negative
       numbers.
     </p>
-    
+
     <div class="flex flex-col items-start gap-1.5">
       <span class="font-mono text-xs font-bold text-muted">Presets:</span>
       <div class="flex flex-wrap gap-1.5">
@@ -122,7 +122,7 @@ function handleSolveSubsetSum() {
         />
       </div>
     </div>
-    
+
     <div class="border border-default rounded-md bg-default overflow-hidden">
       <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <label class="flex items-center gap-2.5 font-mono text-xs font-bold text-highlighted">
@@ -178,7 +178,7 @@ function handleSolveSubsetSum() {
         />
       </div>
     </div>
-    
+
     <UAlert
       v-if="validationError"
       color="error"
@@ -194,7 +194,7 @@ function handleSolveSubsetSum() {
       variant="subtle"
       icon="i-lucide-loader-circle"
       :ui="{ icon: 'animate-spin', description: 'font-mono text-xs' }"
-      :description="progressMsg || 'Compiling Subset Sum to 3-CNF and solving...'"
+      :description="progressMsg || 'Compiling Subset Sum to CNF and solving...'"
     />
 
     <UAlert
@@ -205,7 +205,7 @@ function handleSolveSubsetSum() {
       :ui="{ description: 'font-mono text-xs' }"
       :description="displayStatus"
     />
-    
+
     <UAlert
       v-if="solutionResult"
       color="primary"
