@@ -48,10 +48,6 @@ export function parseRawTextToItems(rawText) {
   return parsed
 }
 
-/**
- * Generates .eproto code for the 0-1 Knapsack optimization problem
- * using conditional multiplication (weight ?* x_i) and binarySearch max.
- */
 export function generateKnapsackCode(maxCapacity, items) {
   const cap = BigInt(Math.max(0, Math.floor(Number(maxCapacity) || 0)))
 
@@ -79,11 +75,12 @@ export function generateKnapsackCode(maxCapacity, items) {
   code += `size + ${intSize} 0\n`
   code += `binarySearch max v 0 ${totalValue}\n\n`
 
-  const wTerms = normalized.map((it) => `${it.weight} ?* ${it.varName}`)
-  const vTerms = normalized.map((it) => `${it.value} ?* ${it.varName}`)
+  const wTerms = normalized.map((it) => `(${it.weight} ?* ${it.varName})`)
+  const vTerms = normalized.map((it) => `(${it.value} ?* ${it.varName})`)
 
-  code += `${cap} >= ${wTerms.join(' + ')}\n`
-  code += `v = ${vTerms.join(' + ')}\n`
+  code += `w ++= ${wTerms.join(' ')}\n`
+  code += `w <= ${cap}\n`
+  code += `v ++= ${vTerms.join(' ')}\n`
 
   return code
 }

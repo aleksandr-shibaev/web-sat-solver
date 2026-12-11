@@ -7,35 +7,126 @@ import { generateTspEdgesCode, decodeTspEdgesSolution } from './tspEdgesCodec.js
 const emit = defineEmits(['copy-code'])
 
 const SVG_WIDTH = 560
-const SVG_HEIGHT = 320
+const SVG_HEIGHT = 400
 const NODE_RADIUS = 17
 
 const PRESETS = [
   {
-    label: '5 Cities (Pentagon)',
+    label: '15 Cities',
     nodes: [
-      { id: 'v1', x: 280, y: 48 },
-      { id: 'v2', x: 455, y: 145 },
-      { id: 'v3', x: 390, y: 272 },
-      { id: 'v4', x: 170, y: 272 },
-      { id: 'v5', x: 105, y: 145 }
+      { id: 'v1', x: 75, y: 75 },
+      { id: 'v2', x: 165, y: 65 },
+      { id: 'v3', x: 70, y: 215 },
+      { id: 'v4', x: 135, y: 335 },
+
+      { id: 'v5', x: 275, y: 55 },
+      { id: 'v6', x: 375, y: 65 },
+      { id: 'v7', x: 325, y: 135 },
+      { id: 'v8', x: 235, y: 130 },
+
+      { id: 'v9', x: 485, y: 115 },
+      { id: 'v10', x: 495, y: 235 },
+      { id: 'v11', x: 465, y: 345 },
+      { id: 'v12', x: 345, y: 345 },
+      { id: 'v13', x: 385, y: 255 },
+
+      { id: 'v14', x: 210, y: 235 },
+      { id: 'v15', x: 280, y: 295 }
     ]
   },
   {
-    label: '6 Cities (Clustered)',
+    label: '19 Cities (Hexagonal Snowflake)',
     nodes: [
-      { id: 'v1', x: 110, y: 80 },
-      { id: 'v2', x: 190, y: 65 },
-      { id: 'v3', x: 145, y: 235 },
-      { id: 'v4', x: 410, y: 75 },
-      { id: 'v5', x: 465, y: 195 },
-      { id: 'v6', x: 365, y: 255 }
+      // Center
+      { id: 'v1', x: 280, y: 200 },
+      // Inner hexagon (radius 80)
+      { id: 'v2', x: 280, y: 120 },
+      { id: 'v3', x: 349, y: 160 },
+      { id: 'v4', x: 349, y: 240 },
+      { id: 'v5', x: 280, y: 280 },
+      { id: 'v6', x: 211, y: 240 },
+      { id: 'v7', x: 211, y: 160 },
+      // Outer hexagon vertices (radius 165)
+      { id: 'v8', x: 280, y: 35 },
+      { id: 'v9', x: 423, y: 118 },
+      { id: 'v10', x: 423, y: 282 },
+      { id: 'v11', x: 280, y: 365 },
+      { id: 'v12', x: 137, y: 282 },
+      { id: 'v13', x: 137, y: 118 },
+      // Outer hexagon edge midpoints (radius 143)
+      { id: 'v14', x: 352, y: 76 },
+      { id: 'v15', x: 423, y: 200 },
+      { id: 'v16', x: 352, y: 324 },
+      { id: 'v17', x: 208, y: 324 },
+      { id: 'v18', x: 137, y: 200 },
+      { id: 'v19', x: 208, y: 76 }
+    ]
+  },
+  {
+    label: '15 Cities (Star Crystal)',
+    nodes: [
+      { id: 'v1', x: 280, y: 40 },
+      { id: 'v2', x: 470, y: 150 },
+      { id: 'v3', x: 398, y: 345 },
+      { id: 'v4', x: 162, y: 345 },
+      { id: 'v5', x: 90, y: 150 },
+
+      { id: 'v6', x: 382, y: 95 },
+      { id: 'v7', x: 425, y: 245 },
+      { id: 'v8', x: 280, y: 355 },
+      { id: 'v9', x: 135, y: 245 },
+      { id: 'v10', x: 178, y: 95 },
+
+      { id: 'v11', x: 280, y: 145 },
+      { id: 'v12', x: 332, y: 183 },
+      { id: 'v13', x: 312, y: 245 },
+      { id: 'v14', x: 248, y: 245 },
+      { id: 'v15', x: 228, y: 183 }
+    ]
+  },
+  {
+    label: '12 Cities',
+    nodes: [
+      { id: 'v1', x: 95, y: 65 },
+      { id: 'v2', x: 245, y: 55 },
+      { id: 'v3', x: 410, y: 60 },
+      { id: 'v4', x: 490, y: 155 },
+      { id: 'v5', x: 470, y: 295 },
+      { id: 'v6', x: 355, y: 345 },
+      { id: 'v7', x: 195, y: 340 },
+      { id: 'v8', x: 80, y: 270 },
+      { id: 'v9', x: 165, y: 155 },
+      { id: 'v10', x: 315, y: 145 },
+      { id: 'v11', x: 350, y: 245 },
+      { id: 'v12', x: 210, y: 240 }
+    ]
+  },
+  {
+    label: '5 Cities (Pentagon)',
+    nodes: [
+      { id: 'v1', x: 280, y: 58 },
+      { id: 'v2', x: 460, y: 175 },
+      { id: 'v3', x: 392, y: 342 },
+      { id: 'v4', x: 168, y: 342 },
+      { id: 'v5', x: 100, y: 175 }
+    ]
+  },
+  {
+    label: '6 Cities',
+    nodes: [
+      { id: 'v1', x: 110, y: 95 },
+      { id: 'v2', x: 195, y: 75 },
+      { id: 'v3', x: 145, y: 295 },
+      { id: 'v4', x: 410, y: 90 },
+      { id: 'v5', x: 468, y: 240 },
+      { id: 'v6', x: 365, y: 325 }
     ]
   }
 ]
 
 const initialPreset = PRESETS[0]
 const nodes = ref(initialPreset.nodes.map((n) => ({ ...n })))
+const weightDivisor = ref(10)
 const validationError = ref('')
 
 let nextNodeCounter = initialPreset.nodes.length + 1
@@ -72,9 +163,9 @@ const {
   padding: 24,
   isLocked: () => isCalculating.value,
   onCanvasClick: (pt) => {
-    if (nodes.value.length >= 10) {
+    if (nodes.value.length >= 25) {
       validationError.value =
-        'Maximum 10 cities on the interactive canvas to keep SAT solving fast.'
+        'Maximum 25 cities on the interactive canvas to keep SAT solving fast.'
       return
     }
     nodes.value.push({
@@ -98,7 +189,8 @@ const allEdges = computed(() => {
     for (let j = i + 1; j < arr.length; j++) {
       const dx = arr[i].x - arr[j].x
       const dy = arr[i].y - arr[j].y
-      const dist = Math.max(1, Math.round(Math.hypot(dx, dy) / 10))
+      //const dist = Math.max(1, Math.round(Math.hypot(dx, dy) / 10))
+      const dist = Math.max(1, Math.round(Math.hypot(dx, dy) / weightDivisor.value))
       list.push({
         u: arr[i].id,
         v: arr[j].id,
@@ -130,7 +222,8 @@ const tourSegments = computed(() => {
     const len = Math.hypot(dx, dy) || 1
     const ux = dx / len
     const uy = dy / len
-    const liveWeight = Math.max(1, Math.round(len / 10))
+    //const liveWeight = Math.max(1, Math.round(len / 10))
+    const liveWeight = Math.max(1, Math.round(len / weightDivisor.value))
 
     segs.push({
       key: `${step.from}->${step.to}`,
@@ -207,10 +300,25 @@ function handleSolveGraph() {
     validationError.value = err.message
   }
 }
+
+watch(weightDivisor, () => {
+  validationError.value = ''
+  if (solutionResult.value) {
+    markOutdated()
+  }
+})
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
+    <p class="text-sm text-toned leading-relaxed">
+      <strong class="text-highlighted">Note:</strong> Pure SAT solvers are a poor choice for solving
+      the Traveling Salesman Problem — specialized graph algorithms, dynamic programming, or MILP
+      approaches handle it much better. This demo is purely an educational example showing how TSP,
+      Hamiltonian cycle constraints, and cost minimization can be expressed in Proto Equation
+      Language and compiled into CNF-SAT.
+    </p>
+
     <p class="text-sm text-toned leading-relaxed">
       <strong class="text-highlighted">Click</strong> empty space to add a city,
       <strong class="text-highlighted">drag</strong> cities to move them (edge weights update
@@ -238,7 +346,7 @@ function handleSolveGraph() {
       <div
         class="px-3.5 py-2 bg-muted/60 border-b border-default flex flex-wrap items-center justify-between gap-2"
       >
-        <div class="flex items-center gap-2 font-mono text-xs text-toned">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-toned">
           <span
             ><strong class="text-highlighted">{{ nodes.length }}</strong> cities</span
           >
@@ -246,6 +354,22 @@ function handleSolveGraph() {
           <span
             ><strong class="text-highlighted">{{ allEdges.length }}</strong> undirected edges</span
           >
+          <span class="text-muted">·</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <span>Scale</span>
+            <input
+              v-model.number="weightDivisor"
+              type="range"
+              min="1"
+              max="50"
+              step="1"
+              :disabled="isCalculating"
+              class="w-24 accent-blue-600 cursor-pointer"
+            />
+            <span class="inline-block w-9 tabular-nums text-highlighted font-bold">
+              1:{{ weightDivisor }}
+            </span>
+          </label>
         </div>
 
         <UButton

@@ -159,18 +159,20 @@ export function generateTspEdgesCode(arcList) {
   const outAdj = {}
   const inAdj = {}
   const edgeWeights = {}
-  let totalWeightSum = 0n
+  const minOutWeight = {}
 
   for (const { u, v, weight } of arcList) {
     if (!outAdj[u]) {
       outAdj[u] = []
       inAdj[u] = []
       vertices.push(u)
+      minOutWeight[u] = null
     }
     if (!outAdj[v]) {
       outAdj[v] = []
       inAdj[v] = []
       vertices.push(v)
+      minOutWeight[v] = null
     }
 
     outAdj[u].push(v)
@@ -178,27 +180,84 @@ export function generateTspEdgesCode(arcList) {
 
     const arcName = getEdgeName(u, v)
     edgeWeights[arcName] = weight
-    totalWeightSum += weight
+    if (minOutWeight[u] === null || weight < minOutWeight[u]) {
+      minOutWeight[u] = weight
+    }
   }
 
   if (vertices.length < 3) {
     throw new Error('TSP requires at least 3 distinct vertices.')
   }
 
-  const maxNumber = totalWeightSum > 1n ? totalWeightSum : 1n
+  for (const v of vertices) {
+    if (outAdj[v].length === 0 || inAdj[v].length === 0) {
+      throw new Error(`Vertex "${v}" has no incoming or outgoing edges.`)
+    }
+  }
+
+  // 1. Row & column minimum reduction (tightens lower bound and zeroes out >= 2 arcs per vertex)
+  let baseCost = 0n
+  for (const v of vertices) {
+    baseCost += minOutWeight[v]
+  }
+
+  const minInReduced = {}
+  for (const v of vertices) {
+    minInReduced[v] = null
+  }
+
+  const step1Arcs = arcList.map(({ u, v, weight }) => {
+    const w1 = weight - minOutWeight[u]
+    if (minInReduced[v] === null || w1 < minInReduced[v]) {
+      minInReduced[v] = w1
+    }
+    return { u, v, w1 }
+  })
+
+  for (const v of vertices) {
+    baseCost += minInReduced[v]
+  }
+
+  const maxOutReduced = {}
+  for (const v of vertices) {
+    maxOutReduced[v] = 0n
+  }
+
+  const reducedArcs = step1Arcs.map(({ u, v, w1 }) => {
+    const reducedWeight = w1 - minInReduced[v]
+    if (reducedWeight > maxOutReduced[u]) {
+      maxOutReduced[u] = reducedWeight
+    }
+    return { u, v, reducedWeight }
+  })
+
+  // Upper bound for the extra cost above baseCost
+  let maxExtraCost = 0n
+  for (const v of vertices) {
+    maxExtraCost += maxOutReduced[v]
+  }
+
+  const maxTotalCost = baseCost + maxExtraCost
+  const indexBitSize = vertices.length.toString(2).length
+  const minRequiredForIndices = BigInt(vertices.length)
+  const maxNumber = maxTotalCost > minRequiredForIndices ? maxTotalCost : minRequiredForIndices
   const intSize = maxNumber.toString(2).length
 
-  let code = `// Traveling Salesman Problem (${vertices.length} vertices, ${arcList.length} directed arcs)\n\n`
+  let code = `// Traveling Salesman Problem (${vertices.length} vertices, ${arcList.length} directed arcs)\n`
+  code += `// Reduced cost baseline: ${baseCost}\n\n`
   code += `size + ${intSize} 0\n`
-  code += `binarySearch min r 0 ${maxNumber}\n\n`
+  code += `binarySearch min r_extra 0 ${maxExtraCost > 1n ? maxExtraCost : 1n}\n\n`
 
   const sumTerms = []
   const handledPairs = new Set()
 
-  for (const { u, v, weight } of arcList) {
+  for (const { u, v, reducedWeight } of reducedArcs) {
     const arcName = getEdgeName(u, v)
     const revName = getEdgeName(v, u)
-    sumTerms.push(`${weight} ?* ${arcName}`)
+
+    if (reducedWeight > 0n) {
+      sumTerms.push(`(${reducedWeight} ?* ${arcName})`)
+    }
 
     if (edgeWeights[revName] !== undefined) {
       const pairKey = u < v ? `${u}::${v}` : `${v}::${u}`
@@ -209,18 +268,24 @@ export function generateTspEdgesCode(arcList) {
     }
   }
 
-  code += `\nr = ${sumTerms.join(' + ')}\n\n`
+  if (sumTerms.length > 0) {
+    code += `\nr_extra ++= ${sumTerms.join(' ')}\n`
+  } else {
+    code += `\nr_extra = 0\n`
+  }
+  code += `r = r_extra + ${baseCost}\n\n`
 
   const startVertex = vertices[0]
   code += `// Vertex visit order indices (1 .. ${vertices.length})\n`
   code += `${startVertex}_i = ${vertices.length}\n`
-  code += `${startVertex}_p = ${vertices.length - 1}\n`
   code += `${startVertex}_n = 1\n\n`
 
   for (let i = 1; i < vertices.length; i++) {
     const vName = vertices[i]
-    code += `${vName}_i >= 0\n`
-    code += `${vName}_p = ${vName}_i - 1\n`
+    if (indexBitSize < intSize) {
+      code += `${vName}_i < 2 ** ${indexBitSize}\n`
+      code += `${vName}_n < 2 ** ${indexBitSize}\n`
+    }
     code += `${vName}_n = ${vName}_i + 1\n\n`
   }
 
@@ -230,10 +295,6 @@ export function generateTspEdgesCode(arcList) {
     const outNeighbors = outAdj[curr]
     const inNeighbors = inAdj[curr]
 
-    if (outNeighbors.length === 0 || inNeighbors.length === 0) {
-      throw new Error(`Vertex "${curr}" has no incoming or outgoing edges.`)
-    }
-
     const outEdges = []
     for (const next of outNeighbors) {
       const arcName = getEdgeName(curr, next)
@@ -241,16 +302,7 @@ export function generateTspEdgesCode(arcList) {
       code += `${arcName} ? ${curr}_n = ${next}_i\n`
     }
 
-    const inEdges = []
-    for (const prev of inNeighbors) {
-      const revName = getEdgeName(prev, curr)
-      inEdges.push(revName)
-      if (prev === startVertex) {
-        code += `${revName} ? ${curr}_p = 0\n`
-      } else {
-        code += `${revName} ? ${curr}_p = ${prev}_i\n`
-      }
-    }
+    const inEdges = inNeighbors.map((prev) => getEdgeName(prev, curr))
 
     code += `1 += ${outEdges.join(' ')}\n`
     code += `1 += ${inEdges.join(' ')}\n\n`

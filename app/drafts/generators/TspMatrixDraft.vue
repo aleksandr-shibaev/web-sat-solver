@@ -82,6 +82,14 @@ function handleSolveTsp() {
 <template>
   <div class="flex flex-col gap-4">
     <p class="text-sm text-toned leading-relaxed">
+      <strong class="text-highlighted">Note:</strong> Pure SAT solvers are a poor choice for solving
+      the Traveling Salesman Problem — specialized graph algorithms, dynamic programming, or MILP
+      approaches handle it much better. This demo is purely an educational example showing how TSP,
+      Hamiltonian cycle constraints, and cost minimization can be expressed in Proto Equation
+      Language and compiled into CNF-SAT.
+    </p>
+
+    <p class="text-sm text-toned leading-relaxed">
       Find the shortest Hamiltonian tour from a symmetric or asymmetric
       <strong class="text-highlighted">N×N distance matrix</strong> (use <code>_</code> or
       <code>0</code> off-diagonal for missing arcs).

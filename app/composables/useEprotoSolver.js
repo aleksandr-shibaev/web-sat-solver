@@ -80,7 +80,8 @@ export function useEprotoSolver({ onStart, onFinish } = {}) {
       if (type === WORKER_EVENTS.SUCCESS) {
         onFinish?.({ ...payload, _timing: timing })
       } else if (type === WORKER_EVENTS.FAILURE) {
-        const primaryMsg = payload?.msg || payload?.message || 'Solver Error occurred'
+        //console.log(payload);
+        const primaryMsg = payload?.message || payload?.msg || 'Solver Error occurred'
         const extraDetails = payload?.details
           ? `${payload.details}\n${payload.stack || ''}`.trim()
           : payload?.stack || ''

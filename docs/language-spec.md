@@ -345,7 +345,7 @@ Bit shift operators are **free** because they simply establish links between cor
 
 ## Binary Operators
 
-> **Important:** Standard division and multiplication are performed only with **positive numbers**.
+> **Important:** In multiplication (a * b = r), if the operands are unknown variables, they can only be non-negative: a >= 0; b >= 0;  
 
 ### Variable & Clause Overhead Example
 

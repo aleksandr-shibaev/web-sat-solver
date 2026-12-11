@@ -2,6 +2,9 @@
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxt/content', '@nuxt/eslint'],
   css: ['~/assets/css/main.css'],
+  devServer: {
+    loadingTemplate: () => '<div>starting...</div>'
+  },
 
   colorMode: {
     preference: 'light',

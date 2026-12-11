@@ -25,9 +25,7 @@ v1 >= 0
 size 8 0
 
 
-/*
-  Number precision examples:
-
+/*  
     size 8 0
       numbers from -256 to 255, step 1
 
@@ -39,7 +37,9 @@ size 8 0
 */
 
 /* 
-  Division and multiplication support positive numbers only.
+  In multiplication (a * b = r), 
+  if the operands are unknown variables,
+  they can only be non-negative: a >= 0; b >= 0;    
 */
 
 

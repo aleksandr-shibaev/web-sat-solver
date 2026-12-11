@@ -1,31 +1,130 @@
 /**
- * Parses raw user string into an array of BigInt numbers.
- * Accepts formats like: "[3, -7, 12, 5]" or "3 -7 12 5" or "3, -7, 12, 5"
+ * Parses strict DIMACS-like Subset Sum input:
+ *   c optional comment
+ *   p subset <N> <TARGET>
+ *   <num_1> <num_2> ... <num_N>
  *
  * @param {string} rawText
- * @returns {bigint[] | null}
+ * @returns {{ count: number, target: bigint, numbers: bigint[], error?: string }}
  */
-export function parseNumbersList(rawText) {
-  const matches = String(rawText || '').match(/-?\d+/g)
-  if (!matches || matches.length === 0) {
-    return null
+export function parseSubsetSumDimacs(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/)
+  let headerFound = false
+  let expectedCount = 0
+  let target = 0n
+  const numbers = []
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineNum = i + 1
+    // Strip comments ('c ...' at line start or inline '//', '#')
+    const trimmed = lines[i].replace(/(\/\/|#).*$/, '').trim()
+    if (!trimmed || /^c(\s|$)/i.test(trimmed)) continue
+
+    if (/^p\s+/i.test(trimmed)) {
+      if (headerFound) {
+        return {
+          count: 0,
+          target: 0n,
+          numbers: [],
+          error: `Line ${lineNum}: duplicate problem header "p".`
+        }
+      }
+
+      const parts = trimmed.split(/\s+/)
+      if (parts.length !== 4 || parts[1].toLowerCase() !== 'subset') {
+        return {
+          count: 0,
+          target: 0n,
+          numbers: [],
+          error: `Line ${lineNum}: expected "p subset <N> <TARGET>", got "${trimmed}".`
+        }
+      }
+
+      if (!/^\d+$/.test(parts[2]) || Number(parts[2]) < 1) {
+        return {
+          count: 0,
+          target: 0n,
+          numbers: [],
+          error: `Line ${lineNum}: element count N must be a positive integer, got "${parts[2]}".`
+        }
+      }
+
+      if (!/^-?\d+$/.test(parts[3])) {
+        return {
+          count: 0,
+          target: 0n,
+          numbers: [],
+          error: `Line ${lineNum}: target sum must be an integer, got "${parts[3]}".`
+        }
+      }
+
+      headerFound = true
+      expectedCount = Number(parts[2])
+      target = BigInt(parts[3])
+      continue
+    }
+
+    if (!headerFound) {
+      return {
+        count: 0,
+        target: 0n,
+        numbers: [],
+        error: `Line ${lineNum}: expected "p subset <N> <TARGET>" header before numbers.`
+      }
+    }
+
+    const tokens = trimmed.split(/[\s,]+/).filter(Boolean)
+    for (const tok of tokens) {
+      if (!/^-?\d+$/.test(tok)) {
+        return {
+          count: 0,
+          target: 0n,
+          numbers: [],
+          error: `Line ${lineNum}: invalid integer "${tok}".`
+        }
+      }
+      numbers.push(BigInt(tok))
+    }
   }
-  return matches.map((token) => BigInt(token))
+
+  if (!headerFound) {
+    return {
+      count: 0,
+      target: 0n,
+      numbers: [],
+      error: 'Missing problem header: "p subset <N> <TARGET>".'
+    }
+  }
+
+  if (numbers.length !== expectedCount) {
+    return {
+      count: 0,
+      target,
+      numbers,
+      error: `Header declares N = ${expectedCount} elements, but found ${numbers.length}.`
+    }
+  }
+
+  return {
+    count: expectedCount,
+    target,
+    numbers
+  }
 }
 
 /**
- * Generates .eproto code for Subset Sum (supports both positive-only and negative numbers).
+ * Generates .eproto code for Subset Sum using bucket adder (++=).
+ * Supports both positive-only and mixed signed integers.
  *
- * @param {bigint} targetSum - Target sum S
- * @param {bigint[]} numbers - Input numbers array
- * @returns {string} Generated E0 code
+ * @param {bigint} targetSum
+ * @param {bigint[]} numbers
+ * @returns {string}
  */
 export function generateSubsetSumCode(targetSum, numbers) {
   const s = BigInt(targetSum)
   const hasNegative = s < 0n || numbers.some((n) => n < 0n)
 
   if (!hasNegative) {
-    // Positive-only mode (unsigned optimization)
     const maxVal = s > 0n ? s : 1n
     const intSize = maxVal.toString(2).length
 
@@ -34,13 +133,13 @@ export function generateSubsetSumCode(targetSum, numbers) {
 
     numbers.forEach((num, idx) => {
       if (num <= s) {
-        terms.push(`${num} ?* x${idx + 1}`)
+        terms.push(`(${num} ?* x${idx + 1})`)
       } else {
         removed++
       }
     })
 
-    let code = `// Subset Sum (positive integers): target = ${s}\n`
+    let code = `// Subset Sum (N = ${numbers.length}, target = ${s}, unsigned)\n`
     code += `size + ${intSize} 0\n\n`
 
     if (removed > 0) {
@@ -50,79 +149,70 @@ export function generateSubsetSumCode(targetSum, numbers) {
     if (terms.length === 0) {
       code += `${s} = 0\n`
     } else {
-      code += `${s} = ${terms.join(' + ')}\n`
+      code += `${s} ++= ${terms.join(' ')}\n`
     }
 
     return code
   }
 
-  // General mode with negative integers (two's complement)
-  let maxPositive = 0n
-  let maxNegative = 0n
+  // Signed mode (supports negative integers)
+  let posSum = 0n
+  let negSum = 0n
 
   for (const num of numbers) {
     if (num < 0n) {
-      maxNegative += num
+      negSum += num
     } else {
-      maxPositive += num
+      posSum += num
     }
   }
 
-  if (s >= 0n) {
-    maxNegative -= s
-  } else {
-    maxPositive -= s
-  }
-
-  const diff = maxNegative + maxPositive
-  let maxSum = diff > 0n ? -maxNegative : maxPositive
-  if (maxSum < 1n) maxSum = 1n
-
-  let intSize = maxSum.toString(2).length
   const absS = s < 0n ? -s : s
-  if (absS > maxSum) {
-    intSize = absS.toString(2).length
-  }
+  const maxMagnitude = [posSum, -negSum, absS, 1n].reduce((a, b) => (a > b ? a : b))
+  const intSize = maxMagnitude.toString(2).length
 
   const terms = []
   let removed = 0
 
   numbers.forEach((num, idx) => {
-    if (num >= -maxSum && num <= maxSum) {
-      terms.push(`${num} ?* x${idx + 1}`)
+    // Prune elements whose magnitude exceeds total reachable span
+    const reachableSpan = posSum - negSum + absS
+    const absNum = num < 0n ? -num : num
+    if (absNum <= reachableSpan) {
+      terms.push(`(${num} ?* x${idx + 1})`)
     } else {
       removed++
     }
   })
 
-  let code = `// Subset Sum (with negative integers): target = ${s}\n`
+  let code = `// Subset Sum (N = ${numbers.length}, target = ${s}, signed)\n`
   code += `size ${intSize} 0\n\n`
 
   if (removed > 0) {
-    code += `// Pruned ${removed} element(s) outside reachable bound ±${maxSum}\n`
+    code += `// Pruned ${removed} unreachable element(s)\n`
   }
 
   if (terms.length === 0) {
     code += `${s} = 0\n`
   } else {
-    code += `${s} = ${terms.join(' + ')}\n`
+    code += `${s} ++= ${terms.join(' ')}\n`
   }
 
   return code
 }
 
 /**
- * Decodes solver output variables into picked indices and values.
+ * Decodes solver output variables into DIMACS output lines and visual item cards.
  *
  * @param {bigint[]} numbers
  * @param {Record<string, any> | false} inputVarsResults
- * @returns {{ pickedItems: Array<{ index: number, varName: string, value: string }>, bitVector: string } | null}
  */
 export function decodeSubsetSumSolution(numbers, inputVarsResults) {
   if (!inputVarsResults || inputVarsResults === false) {
     return null
   }
 
+  const allItems = []
   const pickedItems = []
   const bits = []
 
@@ -132,17 +222,24 @@ export function decodeSubsetSumSolution(numbers, inputVarsResults) {
     const isPicked = rawVal === true || rawVal === 'true' || rawVal === 1 || rawVal === '1'
 
     bits.push(isPicked ? '1' : '0')
+    const item = {
+      index: idx + 1,
+      varName,
+      value: num.toString(),
+      picked: isPicked
+    }
+    allItems.push(item)
     if (isPicked) {
-      pickedItems.push({
-        index: idx + 1,
-        varName,
-        value: num.toString()
-      })
+      pickedItems.push(item)
     }
   })
 
+  const dimacsOutput = `s SATISFIABLE\nv ${bits.join(' ')}`
+
   return {
+    allItems,
     pickedItems,
-    bitVector: bits.join(' ')
+    bitVector: bits.join(' '),
+    dimacsOutput
   }
 }

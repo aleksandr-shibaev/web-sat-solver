@@ -5,8 +5,6 @@ import TspGraphDraft from './generators/TspGraphDraft.vue'
 import NQueensDraft from './generators/NQueensDraft.vue'
 import JobShopDraft from './generators/JobShopDraft.vue'
 import BinPackingDraft from './generators/BinPackingDraft.vue'
-import CvrpDraft from './generators/CvrpDraft.vue'
-import VrptwDraft from './generators/VrptwDraft.vue'
 import TspEdgesDraft from './generators/TspEdgesDraft.vue'
 import TspMatrixDraft from './generators/TspMatrixDraft.vue'
 import KnapsackDraft from './generators/KnapsackDraft.vue'
@@ -14,6 +12,7 @@ import DLogDraft from './generators/DLogDraft.vue'
 import SubsetSumDraft from './generators/SubsetSumDraft.vue'
 import ValueFromSetDraft from './others/ValueFromSetDraft.vue'
 import ConstMultDraft from './others/ConstMultDraft.vue'
+import SmtSolverLink from './others/SmtSolverLink.vue'
 
 const withGroup = (group, items) => items.map((item) => ({ ...item, group }))
 
@@ -43,16 +42,6 @@ export const DRAFT_CHUNKS = [
       id: 'bin-packing',
       title: 'Bin Packing / Allocation',
       component: markRaw(BinPackingDraft)
-    },
-    {
-      id: 'cvrp-routing',
-      title: 'Vehicle Routing (CVRP)',
-      component: markRaw(CvrpDraft)
-    },
-    {
-      id: 'vrptw-routing',
-      title: 'Vehicle Routing + Time Windows (VRPTW)',
-      component: markRaw(VrptwDraft)
     },
     {
       id: 'tsp-edges',
@@ -90,6 +79,11 @@ export const DRAFT_CHUNKS = [
       id: 'const-multiplication',
       title: 'Constant Multiplication',
       component: markRaw(ConstMultDraft)
+    },
+    {
+      id: 'smt-solver',
+      title: 'SMT Solver',
+      component: markRaw(SmtSolverLink)
     }
   ])
 ]

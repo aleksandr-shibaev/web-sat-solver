@@ -103,9 +103,9 @@ function handleSolveDLog() {
     </p>
 
     <UAlert
-      color="warning"
+      color="neutral"
       variant="subtle"
-      icon="i-lucide-triangle-alert"
+      icon="i-lucide-info"
       title="Note on SAT Hardness"
       :ui="{ description: 'text-xs leading-relaxed' }"
       description="Discrete logarithm is extremely hard for SAT solvers — bit-blasting repeated modular multiplications produces dense CNF circuits (one-way function hardness), so moduli above 10–12 bits can take significant time."
