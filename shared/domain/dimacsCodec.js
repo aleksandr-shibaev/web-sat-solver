@@ -1,44 +1,8 @@
-export function clausesToDimacs(clauses) {
-  if (!clauses?.length) {
-    return { dimacs: 'p cnf 0 0\n', varMap: {}, varsCount: 0, clausesCount: 0 }
-  }
-
-  const nameToId = new Map()
-  const varMap = {}
-  let nextId = 1
-
-  const getVarId = (name) => {
-    if (!nameToId.has(name)) {
-      nameToId.set(name, nextId)
-      varMap[nextId] = name
-      nextId += 1
-    }
-    return nameToId.get(name)
-  }
-
-  const lines = clauses.map((clause) => {
-    const nums = clause.map((rawLit) => {
-      const str = String(rawLit)
-      const isNeg = str.startsWith('!')
-      const varName = isNeg ? str.slice(1) : str
-      const id = getVarId(varName)
-      return isNeg ? -id : id
-    })
-    return `${nums.join(' ')} 0`
-  })
-
-  const varsCount = nextId - 1
-  const clausesCount = lines.length
-  const dimacs = `p cnf ${varsCount} ${clausesCount}\n${lines.join('\n')}\n`
-
-  return { dimacs, varMap, varsCount, clausesCount }
-}
-
-export function parseDimacsSolution(rawOutput, varMap) {
+export function parseDimacsModel(rawOutput) {
   const text = String(rawOutput || '').trim()
-  if (!text) return false
+  if (!text) return null
 
-  const assignment = {}
+  const model = []
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim()
@@ -60,13 +24,107 @@ export function parseDimacsSolution(rawOutput, varMap) {
     for (const token of cleanLine.split(/\s+/)) {
       const num = Number(token)
       if (Number.isInteger(num) && num !== 0) {
-        const varName = varMap[Math.abs(num)]
-        if (varName) {
-          assignment[varName] = num > 0 ? 1 : 0
-        }
+        model.push(num)
       }
     }
   }
 
-  return Object.keys(assignment).length > 0 ? assignment : false
+  return model.length > 0 ? model : null
+}
+
+function applyModelToLinks(links, satModel = []) {
+  const merged = { ...links }
+
+  for (let i = 0; i < satModel.length; i++) {
+    const lit = satModel[i]
+    if (lit !== 0) {
+      merged[`ødimacs_${Math.abs(lit)}`] = lit > 0 ? 'true' : 'false'
+    }
+  }
+
+  return merged
+}
+
+function collectValues(links, inputVars = [], types = {}, size = {}) {
+  const valueLinks = (val) => {
+    if (typeof val === 'string' && val[0] === '!') {
+      const inner = valueLinks(val.slice(1))
+      if (inner === 'true') return 'false'
+      if (inner === 'false') return 'true'
+      return '!' + inner
+    }
+    return val in links ? valueLinks(links[val]) : val
+  }
+
+  const getBool = (token) => {
+    const res = valueLinks(token)
+    if (res === 'true') return 'true'
+    if (res === 'false') return 'false'
+    return typeof res === 'string' && res[0] === '!' ? 'true' : 'false'
+  }
+
+  const result = {}
+  const { totalBits = 0, fractionBits = 0 } = size
+
+  for (const v of inputVars) {
+    if (types[v] === 'boolean') {
+      result[v] = getBool(v)
+      continue
+    }
+
+    const root = valueLinks(v)
+
+    if (root !== v && !(root in types)) {
+      result[v] = root
+      continue
+    }
+
+    let raw = 0n
+    for (let b = 0; b < totalBits - 1; b++) {
+      if (getBool(`${root}:${b}`) === 'true') raw |= 1n << BigInt(b)
+    }
+    if (totalBits > 0 && getBool(`${root}:${totalBits - 1}`) === 'true') {
+      raw -= 1n << BigInt(totalBits - 1)
+    }
+
+    if (fractionBits === 0) {
+      result[v] = raw.toString()
+    } else {
+      const scale = 5n ** BigInt(fractionBits)
+      const scaled = raw * scale
+      const neg = scaled < 0n ? '-' : ''
+      const digits = (scaled < 0n ? -scaled : scaled).toString().padStart(fractionBits + 1, '0')
+      const intPart = digits.slice(0, -fractionBits)
+      const fracPart = digits.slice(-fractionBits).replace(/0+$/, '')
+      result[v] = fracPart ? `${neg}${intPart}.${fracPart}` : `${neg}${intPart}`
+    }
+  }
+
+  return result
+}
+
+function formatOutputLines(inputLines = [], vars = {}) {
+  return inputLines.map((line) =>
+    String(line).replace(/\$\{([^}]+)\}/g, (match, key) => (key in vars ? vars[key] : match))
+  )
+}
+
+export function decodeDimacsResult(dimacsData, satModel = []) {
+  if (!dimacsData || dimacsData.status === 'UNSAT' || satModel === false) {
+    return {
+      isSat: false,
+      vars: {},
+      formatted: []
+    }
+  }
+
+  const fullLinks = applyModelToLinks(dimacsData.links, satModel)
+  const vars = collectValues(fullLinks, dimacsData.inputVars, dimacsData.types, dimacsData.size)
+  const formatted = formatOutputLines(dimacsData.format, vars)
+
+  return {
+    isSat: true,
+    vars,
+    formatted
+  }
 }

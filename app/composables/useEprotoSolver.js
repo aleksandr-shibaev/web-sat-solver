@@ -80,7 +80,6 @@ export function useEprotoSolver({ onStart, onFinish } = {}) {
       if (type === WORKER_EVENTS.SUCCESS) {
         onFinish?.({ ...payload, _timing: timing })
       } else if (type === WORKER_EVENTS.FAILURE) {
-        //console.log(payload);
         const primaryMsg = payload?.message || payload?.msg || 'Solver Error occurred'
         const extraDetails = payload?.details
           ? `${payload.details}\n${payload.stack || ''}`.trim()
@@ -116,9 +115,6 @@ export function useEprotoSolver({ onStart, onFinish } = {}) {
 
   const solve = (code, { solverType = SOLVER_TYPES.KISSAT } = {}) =>
     executeWorker(code, { solverType })
-
-  const applyExternalAssignment = (code, assignment) =>
-    executeWorker(code, { externalAssignment: assignment })
 
   const compileToDimacs = (code) =>
     new Promise((resolve, reject) => {
@@ -163,7 +159,6 @@ export function useEprotoSolver({ onStart, onFinish } = {}) {
     progressMsg,
     solve,
     stop,
-    compileToDimacs,
-    applyExternalAssignment
+    compileToDimacs
   }
 }

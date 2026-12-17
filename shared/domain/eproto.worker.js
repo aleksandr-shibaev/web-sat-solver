@@ -1,5 +1,4 @@
 import { WORKER_EVENTS } from './workerEvents.js'
-import { clausesToDimacs } from './dimacsCodec.js'
 import { createWasmSatSolver } from './wasmSatSolver.js'
 import { SOLVER_TYPES } from './solverTypes.js'
 
@@ -10,7 +9,6 @@ self.addEventListener('message', async (e) => {
     code,
     baseUrl,
     extractDimacs,
-    externalAssignment,
     solverType = SOLVER_TYPES.KISSAT
   } = e.data || {}
 
@@ -31,23 +29,16 @@ self.addEventListener('message', async (e) => {
     })
 
     if (extractDimacs) {
-      let exported = null
-      solver.setSatSolverCallback((clauses) => {
-        exported = clausesToDimacs(clauses)
-        return false
-      })
-      solver.solve(code)
+      const dimacsPayload = solver.solve(code, true)
 
       postMessage({
         type: WORKER_EVENTS.SUCCESS,
-        payload: exported || clausesToDimacs([])
+        payload: dimacsPayload
       })
       return
     }
 
-    if (externalAssignment !== undefined) {
-      solver.setSatSolverCallback(() => externalAssignment)
-    } else if (solverType !== SOLVER_TYPES.BUILTIN) {
+    if (solverType !== SOLVER_TYPES.BUILTIN) {
       const wasmCallback = await createWasmSatSolver(solverType, baseUrl)
       solver.setSatSolverCallback(wasmCallback)
     }

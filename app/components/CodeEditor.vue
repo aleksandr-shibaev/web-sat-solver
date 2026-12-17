@@ -25,19 +25,19 @@ const totalLines = computed(() => (sourceCode.value ?? '').split('\n').length ||
 
 const { highlightedCode } = useCodeHighlighter(sourceCode)
 
-const { isCalculating, progressMsg, solve, stop, compileToDimacs, applyExternalAssignment } =
-  useEprotoSolver({
-    onStart: () => emit('solving'),
-    onFinish: (payload) => emit('solved', payload)
-  })
+const { isCalculating, progressMsg, solve, stop, compileToDimacs } = useEprotoSolver({
+  onStart: () => emit('solving'),
+  onFinish: (payload) => emit('solved', payload)
+})
 
 const isDimacsOpen = ref(false)
 const isExportingDimacs = ref(false)
-const dimacsData = ref({ dimacs: '', varMap: {}, varsCount: 0, clausesCount: 0 })
+const dimacsData = ref(null)
 const dimacsCompileError = ref('')
 
 const handleOpenDimacs = async () => {
   dimacsCompileError.value = ''
+  dimacsData.value = null
   isExportingDimacs.value = true
   try {
     dimacsData.value = await compileToDimacs(sourceCode.value)
@@ -47,11 +47,6 @@ const handleOpenDimacs = async () => {
     isExportingDimacs.value = false
     isDimacsOpen.value = true
   }
-}
-
-const handleApplyDimacs = (assignment) => {
-  isDimacsOpen.value = false
-  applyExternalAssignment(sourceCode.value, assignment)
 }
 
 const selectedSolver = ref(SOLVER_TYPES.KISSAT)
@@ -217,12 +212,9 @@ watch(highlightedCode, () => {
 
   <DimacsModal
     :visible="isDimacsOpen"
-    :dimacs="dimacsData.dimacs"
-    :var-map="dimacsData.varMap"
-    :stats="{ varsCount: dimacsData.varsCount, clausesCount: dimacsData.clausesCount }"
+    :dimacs-data="dimacsData"
     :compile-error="dimacsCompileError"
     @close="isDimacsOpen = false"
-    @apply="handleApplyDimacs"
   />
 </template>
 
