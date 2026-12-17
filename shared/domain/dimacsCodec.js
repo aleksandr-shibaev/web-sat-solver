@@ -114,17 +114,26 @@ export function decodeDimacsResult(dimacsData, satModel = []) {
     return {
       isSat: false,
       vars: {},
+      entries: [],
       formatted: []
     }
   }
 
   const fullLinks = applyModelToLinks(dimacsData.links, satModel)
-  const vars = collectValues(fullLinks, dimacsData.inputVars, dimacsData.types, dimacsData.size)
+  const types = dimacsData.types || {}
+  const vars = collectValues(fullLinks, dimacsData.inputVars, types, dimacsData.size)
   const formatted = formatOutputLines(dimacsData.format, vars)
+
+  const entries = Object.entries(vars).map(([name, value]) => ({
+    name,
+    value,
+    operator: types[name] === 'boolean' ? '==' : '='
+  }))
 
   return {
     isSat: true,
     vars,
+    entries,
     formatted
   }
 }

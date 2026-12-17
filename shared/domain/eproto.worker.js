@@ -5,12 +5,7 @@ import { SOLVER_TYPES } from './solverTypes.js'
 let EquationSolverClass = null
 
 self.addEventListener('message', async (e) => {
-  const {
-    code,
-    baseUrl,
-    extractDimacs,
-    solverType = SOLVER_TYPES.KISSAT
-  } = e.data || {}
+  const { code, baseUrl, extractDimacs, solverType = SOLVER_TYPES.KISSAT } = e.data || {}
 
   try {
     if (!EquationSolverClass) {

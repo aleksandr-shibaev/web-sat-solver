@@ -8,6 +8,8 @@ import {
 
 const emit = defineEmits(['copy-code'])
 
+const UNSAT_MESSAGE = 'UNSAT — No valid solution exists.'
+
 const PRESETS = [
   {
     label: 'Positive Set (N = 6, target = 9)',
@@ -43,6 +45,7 @@ const {
   stop
 } = useDraftSolver({
   emit,
+  unsatMessage: UNSAT_MESSAGE,
   onDecode: (inputVarsResults) => {
     const decoded = decodeSubsetSumSolution(lastNumbersSnapshot, inputVarsResults)
     if (!decoded) return null
@@ -56,9 +59,13 @@ const {
   }
 })
 
-const isUnsat = computed(
-  () => Boolean(solveStatus.value) && solveStatus.value !== 'SAT' && !isCalculating.value
-)
+const isUnsat = computed(() => !isCalculating.value && solveStatus.value === UNSAT_MESSAGE)
+
+const solverError = computed(() => {
+  if (isCalculating.value || !solveStatus.value) return ''
+  if (solveStatus.value === 'SAT' || solveStatus.value === UNSAT_MESSAGE) return ''
+  return solveStatus.value
+})
 
 function clearState() {
   validationError.value = ''
@@ -192,6 +199,17 @@ function handleSolveSubsetSum() {
       :description="progressMsg || 'Compiling Subset Sum to CNF and solving...'"
     />
 
+    <!-- Solver / Compilation Error -->
+    <UAlert
+      v-else-if="solverError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      title="Solver Error"
+      :ui="{ description: 'font-mono text-xs whitespace-pre-wrap' }"
+      :description="solverError"
+    />
+
     <!-- Standard DIMACS UNSAT output -->
     <UAlert
       v-else-if="isUnsat"
@@ -212,7 +230,6 @@ function handleSolveSubsetSum() {
 s UNSATISFIABLE</pre>
       </template>
     </UAlert>
-
     <!-- Solution: 1) Standard DIMACS output, 2) Visual highlighted breakdown -->
     <UAlert
       v-if="solutionResult"
