@@ -2,7 +2,7 @@
 
 **Live Playground:** [aleksandr-shibaev.github.io/web-sat-solver](https://aleksandr-shibaev.github.io/web-sat-solver)
 
-A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **CNF-SAT** boolean formulas via bit-blasting. Equations can be solved directly in the browser using bundled WebAssembly SAT solvers or from the command line using the bundled **Kissat (custom WASM build)** solver, a built-in pure JavaScript solver, or external **DIMACS CNF** solvers (`z3`, `cadical`, `cryptominisat`).
+A declarative constraint language and compiler that translates arithmetic, bitwise, and logical equations into **CNF-SAT** boolean formulas via bit-blasting. Equations can be solved directly in the browser using bundled WebAssembly SAT solvers or from the command line using the bundled **Kissat (custom WASM build)** solver.
 
 
 > **Note:** This project was created for educational purposes as a playground for exploring SAT/SMT solving and NP-complete problems.
@@ -11,7 +11,7 @@ A declarative constraint language and compiler that translates arithmetic, bitwi
 
 1. **Bit-Blasting:** Rational numbers are represented as fixed-width two's complement boolean vectors configured globally via `size <int> <frac>` (or `size + <int> <frac>` for non-negative numbers).
 2. **CNF Compilation:** Expressions are decomposed into elementary operations, simplified through variable linking and CNF reductions (unit propagation, pair reduction, pure literal elimination).
-3. **Solving:** The resulting CNF formula is solved using bundled WebAssembly SAT solvers or the built-in backtracking JS solver, or exported via **DIMACS CNF** to external SAT/SMT solvers.
+3. **Solving:** The resulting CNF formula is solved using bundled WebAssembly SAT solvers or exported via **DIMACS CNF** to external SAT/SMT solvers.
 
 ## Quick Example
 
@@ -36,7 +36,7 @@ npm install
 npm run dev
 ```
 
-In the editor toolbar, you can switch between bundled **WebAssembly** solvers (**Kissat**, **CaDiCaL**, **MapleSAT**, **Glucose**, **MiniSat**) and **Built-in JS**, or click **To DIMACS** to export the compiled DIMACS CNF formula, run it in any local or online SAT solver, and paste the output back to decode the solution.
+In the editor toolbar, you can switch between bundled **WebAssembly** solvers (**Kissat**, **CaDiCaL**, **MapleSAT**, **Glucose**, **MiniSat**) or click **To DIMACS** to export the compiled DIMACS CNF formula, run it in any local or online SAT solver, and paste the output back to decode the solution.
 
 
 ## Node.js CLI

@@ -53,7 +53,7 @@ const selectedSolver = ref(SOLVER_TYPES.KISSAT)
 
 const solverItems = computed(() => [
   ...WASM_SOLVERS.map((s) => ({ label: `${s.label} (WASM)`, value: s.id })),
-  { label: 'Built-in JS', value: SOLVER_TYPES.BUILTIN }
+  //{ label: 'Built-in JS', value: SOLVER_TYPES.BUILTIN }
 ])
 
 const handleSolve = () => {
